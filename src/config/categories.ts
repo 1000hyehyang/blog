@@ -27,7 +27,7 @@ export const categories: readonly BlogCategory[] = [
     label: "Art",
     category: "art",
     tagline: "일러스트와 블렌더. 2D도 하고 3D도 하고...",
-    series: [],
+    series: [{ slug: "persona", label: "페르소나" }],
   },
   {
     label: "Retrospective",

@@ -30,11 +30,6 @@ type PostPageProps = {
   params: Promise<{ postId: string }>;
 };
 
-export async function generateStaticParams() {
-  const posts = await getAllPosts();
-  return posts.map(({ id }) => ({ postId: id }));
-}
-
 export async function generateMetadata({
   params,
 }: PostPageProps): Promise<Metadata> {

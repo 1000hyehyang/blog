@@ -190,7 +190,11 @@ test("series select only appears for categories with series and shares category 
     page.getByRole("option", { name: "CS", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("option", { name: "Art", exact: true }).click();
-  await expect(series).toHaveCount(0);
+  await expect(series).toContainText("None");
+  await series.click();
+  await expect(page.getByRole("option")).toHaveText(["None", "페르소나"]);
+  await page.getByRole("option", { name: "페르소나", exact: true }).click();
+  await expect(series).toContainText("페르소나");
   await category.click();
   await page.getByRole("option", { name: "Essay", exact: true }).click();
   await expect(series).toContainText("None");
