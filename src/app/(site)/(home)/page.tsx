@@ -29,7 +29,9 @@ export default async function Home() {
   const featured = getFeaturedPosts(posts).map(toPostPreview);
   const [recent, recentArt] = await Promise.all([
     withCommentCounts(getRecentPosts(posts, RECENT_POSTS_COUNT)),
-    withCommentCounts(getRecentArtPosts(posts, RECENT_ART_COUNT)),
+    siteConfig.showHomeArtGallery
+      ? withCommentCounts(getRecentArtPosts(posts, RECENT_ART_COUNT))
+      : [],
   ]);
   const eagerImageSource =
     featured[0]?.coverImage.src ||

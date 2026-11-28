@@ -11,6 +11,7 @@ export const siteConfig = {
   description: "배우고, 만들고, 살아가며 남기는 기록",
   url: siteUrl,
   author: { name: "1000hyehyang", nickname: "천혜향" },
+  showHomeArtGallery: false,
   navigation: categories,
   socialLinks: {
     github: "https://github.com/1000hyehyang",
