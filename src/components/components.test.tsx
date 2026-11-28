@@ -14,7 +14,7 @@ import { FeaturedPosts } from "@/features/post/featured-posts";
 import { EmptyState } from "@/features/post/empty-state";
 import { PostCard } from "@/features/post/post-card";
 import { PostGrid } from "@/features/post/post-grid";
-import { PostHero } from "@/features/post/post-hero";
+import { PostHero, PostHeroSkeleton } from "@/features/post/post-hero";
 import { PostTags } from "@/features/post/post-tags";
 import { HeaderSearch } from "@/features/search/header-search";
 import { SearchResults } from "@/features/search/search-results";
@@ -149,6 +149,41 @@ describe("포스트 UI", () => {
     expect(times).toHaveLength(1);
     expect(times[0]).toHaveAttribute("datetime", post.createdAt);
     expect(container).not.toHaveTextContent("수정");
+  });
+
+  it("모든 상세 제목 위에 카테고리를 표시하고 Art 배경 이미지만 생략한다", () => {
+    const { container, rerender } = render(<PostHero post={post} />);
+    expect(container.querySelector('header img[alt=""]')).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: post.title }).previousElementSibling,
+    ).toHaveTextContent("Development");
+
+    rerender(
+      <PostHero post={{ ...post, category: { name: "Art", slug: "art" } }} />,
+    );
+    expect(container.querySelector('header img[alt=""]')).toBeNull();
+    const heading = screen.getByRole("heading", { name: post.title });
+    expect(heading).toBeVisible();
+    expect(heading.previousElementSibling).toHaveTextContent("Art");
+    expect(screen.getByRole("img", { name: "블로그 프로필" })).toBeVisible();
+  });
+
+  it("Art 상세 로딩 제목은 실제 제목과 같은 테두리 레이아웃을 사용한다", () => {
+    const art = { ...post, category: { name: "Art", slug: "art" } };
+    const { container, rerender } = render(<PostHeroSkeleton post={art} />);
+    const loadingHeader = container.querySelector("header");
+    expect(loadingHeader).toHaveClass("border-b");
+    expect(loadingHeader).not.toHaveClass("bg-muted");
+    const loadingTitle = screen.getByText(art.title).parentElement;
+
+    rerender(<PostHero post={art} />);
+    expect(container.querySelector("header")).toHaveAttribute(
+      "class",
+      loadingHeader?.className,
+    );
+    expect(loadingTitle).toHaveClass(
+      ...screen.getByRole("heading", { name: art.title }).classList,
+    );
   });
 
   it("PostCard에 핵심 포스트 정보를 표시한다", () => {

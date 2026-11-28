@@ -126,7 +126,14 @@ test("post detail skeleton matches the hero, body and table of contents layout",
   try {
     const loadingPage = await loadingContext.newPage();
     await loadingPage.goto(`${baseURL}/fixture-id-8`);
+    await expect(
+      loadingPage.getByRole("status", { name: "글 상세 로딩 중" }),
+    ).toHaveCount(0);
     const skeleton = loadingPage.locator('[aria-label="포스트 로딩 중"]');
+    await expect(skeleton).toHaveCount(1);
+    await skeleton.evaluate((element) => {
+      document.querySelector("main")!.replaceChildren(element);
+    });
     await expect(skeleton).toBeVisible();
     await expect(
       loadingPage.locator('[aria-label="콘텐츠 로딩 중"]'),
@@ -139,8 +146,16 @@ test("post detail skeleton matches the hero, body and table of contents layout",
       page.evaluate(() => document.fonts.ready),
     ]);
     await expectSameBox(skeleton.locator("header"), article.locator("header"));
+    const headerPlaceholders = skeleton.locator(
+      "header > div:last-child > div",
+    );
     await expectSameBox(
-      skeleton.locator("header > div:last-child > div:first-child"),
+      headerPlaceholders.nth(0),
+      article.locator("header").getByText("Development", { exact: true }),
+      ["x", "y", "height"],
+    );
+    await expectSameBox(
+      headerPlaceholders.nth(1),
       article.locator("header h1"),
       ["x", "y", "height"],
     );

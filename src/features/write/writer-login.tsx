@@ -1,7 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { siteConfig } from "@/config/site";
 import { useHydrated } from "@/lib/react/use-hydrated";
+import { routes } from "@/lib/routes";
 import styles from "./writer.module.css";
 
 export function WriterLogin({
@@ -95,6 +97,9 @@ export function WriterLogin({
             </svg>
             {busy ? "GitHub로 이동 중…" : "GitHub로 로그인"}
           </button>
+          <Link href={routes.home} className={styles.loginHome}>
+            홈으로 가기
+          </Link>
           <div className={styles.loginStatus}>
             <p id="login-error" role="alert">
               {configured ? message : "관리자 인증이 설정되지 않았습니다."}

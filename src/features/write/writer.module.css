@@ -30,7 +30,8 @@
   font-size: 0.875rem;
 }
 .writer button,
-.primary {
+.primary,
+.loginHome {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1437,9 +1438,12 @@
 .login {
   width: min(100%, 28rem);
 }
-.writer .githubLogin {
+.writer .githubLogin,
+.loginHome {
   width: 100%;
   height: 3.5rem;
+}
+.writer .githubLogin {
   justify-content: center;
   gap: 0.65rem;
   border-color: #656d76;
@@ -1454,6 +1458,15 @@
 }
 .writer .githubLogin:focus-visible {
   border-color: #c9d1d9;
+}
+.loginHome {
+  margin-top: 0.5rem;
+  border: 0;
+  font-weight: 500;
+}
+.loginHome:hover {
+  background: var(--muted);
+  font-weight: 600;
 }
 .loginStatus {
   display: flex;
@@ -1499,7 +1512,8 @@
   .managementFilters > button {
     flex: 1;
   }
-  .writer .githubLogin {
+  .writer .githubLogin,
+  .loginHome {
     height: 3rem;
   }
 }

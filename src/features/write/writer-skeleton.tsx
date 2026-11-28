@@ -163,6 +163,10 @@ export function LoginSkeleton() {
         >
           GitHub로 로그인
         </button>
+        <span
+          className={`${styles.loginHome} ${styles.skeletonControl}`}
+          aria-hidden="true"
+        />
         <div className={styles.loginStatus} />
       </div>
     </div>

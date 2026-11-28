@@ -56,6 +56,8 @@ test("login, management and editing retain the writer frame", async ({
     fullPage: true,
     path: testInfo.outputPath("login.png"),
   });
+  await page.getByRole("link", { name: "홈으로 가기" }).click();
+  await expect(page).toHaveURL("/");
   await page.context().addCookies([
     {
       name: testSessionCookie,

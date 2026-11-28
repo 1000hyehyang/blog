@@ -1,11 +1,13 @@
 import { extractHeadings } from "@/lib/content/headings";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { GiscusComments } from "@/components/giscus-comments";
 import { MarkdownContent } from "@/components/markdown";
 import { siteConfig } from "@/config/site";
 import { PostDetailReveal } from "@/features/post/post-detail-reveal";
+import { PostDetailSkeleton } from "@/features/post/post-detail-skeleton";
 import { PostHero } from "@/features/post/post-hero";
 import { PostTags } from "@/features/post/post-tags";
 import { PostTableOfContents } from "@/features/post/post-table-of-contents";
@@ -69,6 +71,17 @@ export async function generateMetadata({
 
 export default async function PostPage({ params }: PostPageProps) {
   const postId = (await params).postId;
+  const post = await getPostSummary(postId);
+  if (!post?.published) notFound();
+
+  return (
+    <Suspense fallback={<PostDetailSkeleton post={post} />}>
+      <PostDetail postId={postId} />
+    </Suspense>
+  );
+}
+
+async function PostDetail({ postId }: { postId: string }) {
   const post = await getPostContent(postId);
   if (!post || !post.published) notFound();
   const posts = await getAllPosts();

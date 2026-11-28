@@ -159,6 +159,10 @@ it("shows OAuth failures and disables unconfigured login", () => {
   expect(screen.getByRole("alert")).toHaveTextContent(
     "관리자 인증이 설정되지 않았습니다.",
   );
+  expect(screen.getByRole("link", { name: "홈으로 가기" })).toHaveAttribute(
+    "href",
+    "/",
+  );
 });
 
 it("keeps draft Markdown, pinned order and SHA locally and refuses stale overwrites/deletion", async () => {
