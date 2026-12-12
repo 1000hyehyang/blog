@@ -1,4 +1,4 @@
-import type { PostSummary } from "@/domain/post";
+import { comparePostSlugs, type PostSummary } from "@/domain/post";
 
 const DEFAULT_RELATED_POST_LIMIT = 3;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1_000;
@@ -100,7 +100,7 @@ function compareScoredPosts(left: ScoredPost, right: ScoredPost): number {
   );
   if (dateDifference !== 0) return dateDifference;
 
-  return left.post.slug.localeCompare(right.post.slug, "en", { numeric: true });
+  return comparePostSlugs(left.post.slug, right.post.slug);
 }
 
 function normalizeLimit(limit: number): number {

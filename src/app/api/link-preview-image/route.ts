@@ -36,8 +36,8 @@ export async function GET(request: NextRequest) {
         "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch (error) {
-    console.warn("[link-preview] Failed to proxy a preview image.", error);
+  } catch {
+    console.warn("[link-preview] Failed to proxy a preview image.");
     return errorResponse(502);
   }
 }

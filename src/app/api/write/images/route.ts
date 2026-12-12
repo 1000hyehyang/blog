@@ -8,27 +8,26 @@ import { isWriter, sameOrigin } from "@/lib/writer-auth";
 import { readWriterJson } from "@/lib/writer-api";
 import { IMAGE_UPLOAD_TYPES, MAX_IMAGE_UPLOAD_BYTES } from "@/config/images";
 
+const headers = { "Cache-Control": "no-store" };
+
+function failure(status: number, message: string) {
+  return NextResponse.json({ message }, { status, headers });
+}
+
 export async function POST(request: Request) {
+  let stage: "request" | "signing" | "presigning" = "request";
   try {
+    const authenticated = await isWriter();
+    const originAllowed = sameOrigin(request);
+    // Malformed envelopes have always returned 400, even without a session.
     const body = (await readWriterJson(
       request,
       16_000,
     )) as GeneratePresignedUrlEvent;
     if (body?.type !== "blob.generate-presigned-url")
-      return NextResponse.json(
-        { message: "잘못된 요청입니다." },
-        { status: 400 },
-      );
-    if (!(await isWriter()))
-      return NextResponse.json(
-        { message: "로그인이 필요합니다." },
-        { status: 401 },
-      );
-    if (!sameOrigin(request))
-      return NextResponse.json(
-        { message: "요청 출처를 확인할 수 없습니다." },
-        { status: 403 },
-      );
+      return failure(400, "잘못된 요청입니다.");
+    if (!authenticated) return failure(401, "로그인이 필요합니다.");
+    if (!originAllowed) return failure(403, "요청 출처를 확인할 수 없습니다.");
     const result = await handleUploadPresigned({
       request,
       body,
@@ -39,28 +38,25 @@ export async function POST(request: Request) {
           )
         )
           throw new Error("Invalid image path");
-        return {
-          token: await issueSignedToken({
-            pathname,
-            operations: ["put"],
-            allowedContentTypes: IMAGE_UPLOAD_TYPES,
-            maximumSizeInBytes: MAX_IMAGE_UPLOAD_BYTES,
-            validUntil: Date.now() + 5 * 60 * 1000,
-          }),
-          urlOptions: { addRandomSuffix: true },
-        };
+        stage = "signing";
+        const token = await issueSignedToken({
+          pathname,
+          operations: ["put"],
+          allowedContentTypes: IMAGE_UPLOAD_TYPES,
+          maximumSizeInBytes: MAX_IMAGE_UPLOAD_BYTES,
+          validUntil: Date.now() + 5 * 60 * 1000,
+        });
+        stage = "presigning";
+        return { token, urlOptions: { addRandomSuffix: true } };
       },
     });
-    return NextResponse.json(result, {
-      headers: { "Cache-Control": "no-store" },
-    });
+    return NextResponse.json(result, { headers });
   } catch {
-    return NextResponse.json(
-      {
-        message:
-          "이미지 업로드를 승인하지 못했습니다. 로그인과 Blob 설정을 확인해 주세요.",
-      },
-      { status: 400 },
+    if (stage !== "request")
+      console.error("[writer] Image authorization failed", { stage });
+    return failure(
+      400,
+      "이미지 업로드를 승인하지 못했습니다. 로그인과 Blob 설정을 확인해 주세요.",
     );
   }
 }

@@ -711,8 +711,11 @@ describe("indexed reads and immediate writes", () => {
     }));
     const { fetchMock, files } = githubStore(posts);
     const page = await getPosts({ category: "art" });
-    expect(page.totalCount).toBe(5000);
+    expect(page.totalCount).toBe(posts.length);
     expect(page.posts).toHaveLength(12);
+    expect(page.posts.map(({ slug }) => slug)).toEqual(
+      posts.slice(0, page.posts.length).map(({ slug }) => slug),
+    );
     expect(page.posts.every((post) => !("body" in post))).toBe(true);
     const second = await getPosts({
       category: "art",
@@ -737,12 +740,23 @@ describe("indexed reads and immediate writes", () => {
       ),
     ).toBe(false);
     const count = fetchMock.mock.calls.length;
-    expect((await getPostContent("id-4300"))?.body).toBe("Body 4300");
+    const selected = posts.at(-1)!;
+    expect((await getPostContent(selected.id))?.body).toBe(selected.body);
     expect(
       fetchMock.mock.calls
         .slice(count)
         .filter(([url]) => bodyShas.has(url.split("/").at(-1)!)),
     ).toHaveLength(1);
+    const beforeSearch = fetchMock.mock.calls.length;
+    for (let i = 0; i < 2; i++) {
+      const result = await searchPosts(selected.body.toLowerCase());
+      expect(result.posts.map(({ id }) => id)).toEqual([selected.id]);
+    }
+    expect(
+      fetchMock.mock.calls
+        .slice(beforeSearch)
+        .some(([url]) => bodyShas.has(url.split("/").at(-1)!)),
+    ).toBe(false);
     expect((await getStoredPostsWithSha())[0].post).not.toHaveProperty("body");
   }, 15_000);
   it("searches post fields on the server, paginates, and excludes private posts", async () => {

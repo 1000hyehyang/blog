@@ -6,7 +6,7 @@ import {
   type StoredPost,
 } from "./post-file";
 
-export const samplePost: StoredPost = {
+const samplePost: StoredPost = {
   id: "post-a",
   slug: "post-a",
   title: "제목",
@@ -34,7 +34,7 @@ describe("Markdown post files", () => {
   it("generates the visible summary from the body", () => {
     const post = {
       ...samplePost,
-      body: "Hello ++world++",
+      body: "Hello <u>world</u>",
     };
     const serialized = serializePostFile(post);
     expect(serialized).not.toContain('"excerpt"');

@@ -58,7 +58,7 @@ https://youtu.be/0F1BsTyt_XU
 - [ ] 대기 중인 항목
   - [x] 중첩 체크 항목
 
-**굵게** *기울임* ++밑줄++ ~~취소~~ [본문 링크](#link) 및 `inline code`
+**굵게** *기울임* <u>밑줄</u> ~~취소~~ [본문 링크](#link) 및 `inline code`
 
 ---
 

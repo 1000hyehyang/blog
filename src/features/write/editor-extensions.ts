@@ -6,11 +6,14 @@ import type { JSONContent } from "@tiptap/core";
 import type { DOMOutputSpec } from "@tiptap/pm/model";
 import { TaskList, TaskItem } from "@tiptap/extension-list";
 import { Table, TableKit } from "@tiptap/extension-table";
-import { Markdown, MarkdownManager } from "@tiptap/markdown";
+import { Markdown } from "@tiptap/markdown";
+import type { Root, RootContent } from "mdast";
+import { parseMarkdown } from "@/lib/markdown-plugins";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ImageNodeView } from "./image-editor";
 import { StandaloneLinkExtension } from "./standalone-link-widget";
 import { CodeHighlighting } from "./code-highlighting";
+import { SingleTextFormat } from "./single-text-format";
 import { FootnoteDefinition, FootnoteReference } from "./footnote-extensions";
 import {
   asImageGroup,
@@ -285,6 +288,7 @@ export function editorExtensions() {
     FootnoteReference,
     FootnoteDefinition,
     Markdown,
+    SingleTextFormat,
     StandaloneLinkExtension,
     CodeHighlighting,
   ];
@@ -292,10 +296,11 @@ export function editorExtensions() {
 
 export function hasUnsupportedHtml(source: string) {
   if (!source.includes("<")) return false;
-  const manager = new MarkdownManager();
-  let unsupported = false;
-  manager.instance.walkTokens(manager.instance.lexer(source), (token) => {
-    if (token.type === "html") unsupported = true;
-  });
-  return unsupported;
+  function containsHtml(node: Root | RootContent): boolean {
+    return (
+      node.type === "html" ||
+      ("children" in node && node.children.some(containsHtml))
+    );
+  }
+  return containsHtml(parseMarkdown(source));
 }

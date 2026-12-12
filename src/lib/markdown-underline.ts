@@ -4,8 +4,7 @@ type Node = {
   type: string;
   value?: string;
   children?: Node[];
-  data?: { hName: string };
-  position?: { start: { offset?: number }; end: { offset?: number } };
+  data?: unknown;
 };
 
 const inlineParents = new Set([
@@ -20,60 +19,35 @@ const inlineParents = new Set([
 ]);
 
 export function remarkUnderline() {
-  return (tree: Root, file: { value: string | Uint8Array }) => {
-    const source =
-      typeof file.value === "string"
-        ? file.value
-        : new TextDecoder().decode(file.value);
-    function visit(node: Node) {
-      node.children?.forEach(visit);
-      if (!node.children || !inlineParents.has(node.type)) return;
+  function visit(node: Node) {
+    const { children } = node;
+    if (!children) return;
+    children.forEach(visit);
+    if (
+      !inlineParents.has(node.type) ||
+      !children.some((child) => child.type === "html")
+    )
+      return;
 
-      const result: Node[] = [];
-      let underlined: Node[] | null = null;
-      const add = (child: Node) => (underlined ?? result).push(child);
-
-      for (const child of node.children) {
-        const start = child.position?.start.offset;
-        const end = child.position?.end.offset;
-        if (child.type !== "text" || !child.value?.includes("++")) {
-          add(child);
-          continue;
-        }
-
-        const parts = child.value.split("++");
-        const rawMarkers =
-          start !== undefined && end !== undefined
-            ? [...source.slice(start, end).matchAll(/(?:\\?\+){2}/g)]
-            : [];
-        for (const [index, part] of parts.entries()) {
-          if (part) add({ type: "text", value: part });
-          if (index === parts.length - 1) continue;
-          if (
-            (rawMarkers.length === parts.length - 1 &&
-              rawMarkers[index][0].includes("\\")) ||
-            (!underlined && /^\s/.test(parts[index + 1])) ||
-            (underlined && /\s$/.test(part))
-          ) {
-            add({ type: "text", value: "++" });
-            continue;
-          }
-          if (underlined) {
-            result.push({
-              type: "underline",
-              data: { hName: "u" },
-              children: underlined,
-            });
-            underlined = null;
-          } else {
-            underlined = [];
-          }
-        }
+    const result: Node[] = [];
+    let start = -1;
+    for (const child of children) {
+      const tag =
+        child.type === "html" ? child.value?.toLowerCase() : undefined;
+      if (tag === "<u>") start = result.length;
+      if (tag === "</u>" && start >= 0 && result.length > start + 1) {
+        result[start] = {
+          type: "underline",
+          data: { hName: "u" },
+          children: result.splice(start + 1),
+        };
+      } else {
+        result.push(child);
       }
-      if (underlined) result.push({ type: "text", value: "++" }, ...underlined);
-      node.children = result;
+      if (tag === "</u>") start = -1;
     }
+    node.children = result;
+  }
 
-    visit(tree as unknown as Node);
-  };
+  return (tree: Root) => visit(tree);
 }

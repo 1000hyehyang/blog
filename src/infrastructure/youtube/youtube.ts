@@ -4,10 +4,12 @@ import { cacheLife } from "next/cache";
 import { z } from "zod";
 
 import { buildYouTubeWatchUrl } from "@/lib/youtube";
+import { readLimitedResponseText } from "@/lib/limited-response";
 
 const CACHE_SECONDS = 24 * 60 * 60;
 const FETCH_TIMEOUT_MS = 4_000;
 const MAX_RESPONSE_LENGTH = 64 * 1_024;
+const MAX_UTF8_BYTES_PER_CODE_POINT = 4;
 const OEMBED_ENDPOINT = "https://www.youtube.com/oembed";
 
 const oEmbedSchema = z.object({
@@ -49,17 +51,19 @@ async function loadYouTubeMetadata(
   const contentLength = Number(response.headers.get("content-length") ?? 0);
   if (contentLength > MAX_RESPONSE_LENGTH) return null;
 
-  const source = await response.text();
+  const source = await readLimitedResponseText(
+    response,
+    MAX_RESPONSE_LENGTH * MAX_UTF8_BYTES_PER_CODE_POINT,
+  );
   if (source.length > MAX_RESPONSE_LENGTH) return null;
 
   let payload: unknown;
   try {
     payload = JSON.parse(source);
-  } catch (error) {
-    console.warn(`[youtube] Failed to load metadata for ${videoId}.`, error);
+  } catch {
+    console.warn("[youtube] Invalid metadata response.");
     return null;
   }
-
   const result = oEmbedSchema.safeParse(payload);
   if (!result.success) return null;
 
@@ -72,8 +76,8 @@ export async function getYouTubeMetadata(
 ): Promise<YouTubeMetadata | null> {
   try {
     return await loadYouTubeMetadata(videoId);
-  } catch (error) {
-    console.warn(`[youtube] Failed to load metadata for ${videoId}.`, error);
+  } catch {
+    console.warn("[youtube] Failed to load metadata.");
     return null;
   }
 }

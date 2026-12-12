@@ -244,11 +244,8 @@ export async function getLinkPreview(
       imageSrc: previewImageSource(metadata.image),
       icon: metadata.icon ?? fallback.icon,
     };
-  } catch (error) {
-    console.warn(
-      `[link-preview] Failed to load metadata for ${url.hostname}.`,
-      error,
-    );
+  } catch {
+    console.warn("[link-preview] Failed to load metadata.");
     return fallback;
   }
 }

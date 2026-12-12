@@ -539,9 +539,27 @@ test("GitHub login, WYSIWYG editing, publishing controls and logout", async ({
   await expect(editor.locator("strong")).toHaveText(
     "화면에서 바로 작성합니다.",
   );
+  const underline = page.getByRole("button", { name: "밑줄", exact: true });
+  await underline.click();
+  await expect(editor.locator("u")).toHaveText("화면에서 바로 작성합니다.");
+  await expect(editor.locator("strong")).toHaveCount(0);
+  await expect(underline).toHaveAttribute("aria-pressed", "true");
+  await editor.press("ControlOrMeta+b");
+  await expect(editor.locator("strong")).toHaveText(
+    "화면에서 바로 작성합니다.",
+  );
+  await expect(editor.locator("u")).toHaveCount(0);
+  await expect(underline).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: "링크" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "글 관리" })).toHaveCount(0);
-  await page.getByRole("button", { name: "완료", exact: true }).click();
+  const openPublish = page.getByRole("button", { name: "완료", exact: true });
+  await openPublish.focus();
+  await openPublish.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(openPublish).toBeFocused();
+  await openPublish.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   const panel = await page
     .getByRole("region", { name: "발행 옵션" })

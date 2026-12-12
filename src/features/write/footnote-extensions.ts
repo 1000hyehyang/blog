@@ -60,7 +60,8 @@ export const FootnoteDefinition = Node.create({
   markdownTokenizer: {
     name: "footnoteDefinition",
     level: "block",
-    start: (source) => source.search(/^ {0,3}\[\^[^\s\[\]]+\]:/m),
+    start: (source) =>
+      source.includes("[^") ? source.search(/^ {0,3}\[\^[^\s\[\]]+\]:/m) : -1,
     tokenize(source, _tokens, lexer) {
       if (!/^ {0,3}\[\^[^\s\[\]]+\]:/.test(source)) return;
       const definition = parser.parse(source).children[0];

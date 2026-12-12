@@ -2,14 +2,13 @@ import { Editor } from "@tiptap/react";
 import { readFile, readdir } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
 import { parsePostFile } from "@/lib/content/post-file";
 import { MarkdownContent } from "@/components/markdown";
-import { remarkUnderline } from "@/lib/markdown-underline";
+import { markdownPlugins } from "@/lib/markdown-plugins";
 import { editorExtensions, hasUnsupportedHtml } from "./editor-extensions";
-import { nextCoverImageSrc } from "./image-editor";
+import { nextCoverImageSrc } from "./cover-image";
 import { readImageGroup } from "@/lib/image-group";
 import { moveImage } from "./image-move";
 
@@ -18,11 +17,120 @@ vi.mock("server-only", () => ({}));
 function rendered(source: string) {
   const div = document.createElement("div");
   div.innerHTML = renderToStaticMarkup(
-    <ReactMarkdown remarkPlugins={[remarkGfm]}>{source}</ReactMarkdown>,
+    <ReactMarkdown remarkPlugins={markdownPlugins}>{source}</ReactMarkdown>,
   );
   return div;
 }
+describe("single text format", () => {
+  const formats = ["bold", "italic", "underline", "strike"] as const;
+  function createEditor(content: string) {
+    return new Editor({
+      extensions: editorExtensions(),
+      content,
+      contentType: "markdown",
+    });
+  }
+
+  it.each(formats)(
+    "replaces %s on a selection and round-trips Korean text",
+    (first) => {
+      const editor = createEditor("강조입니다");
+      for (const next of formats) {
+        editor.commands.setTextSelection({ from: 1, to: 3 });
+        editor.commands.setMark(first);
+        editor.commands.toggleMark(next);
+        const marks = first === next ? [] : [next];
+        const expected = editor.getJSON();
+        expect(
+          editor.state.doc.nodeAt(1)?.marks.map((mark) => mark.type.name),
+        ).toEqual(marks);
+        const source = editor.getMarkdown();
+        expect(hasUnsupportedHtml(source)).toBe(false);
+        expect(rendered(source).textContent).toBe("강조입니다");
+        editor.commands.setContent(source, { contentType: "markdown" });
+        expect(editor.getJSON()).toEqual(expected);
+      }
+      editor.destroy();
+    },
+  );
+
+  it("switches the typing format at the cursor and toggles it off", () => {
+    const editor = createEditor("");
+    editor.commands.toggleUnderline();
+    editor.commands.toggleBold();
+    expect(editor.isActive("underline")).toBe(false);
+    expect(editor.isActive("bold")).toBe(true);
+    editor.view.dispatch(editor.state.tr.insertText("첫째"));
+    editor.commands.toggleItalic();
+    editor.view.dispatch(editor.state.tr.insertText("둘째"));
+    editor.commands.toggleItalic();
+    editor.view.dispatch(editor.state.tr.insertText("끝"));
+    expect(editor.getHTML()).toBe(
+      "<p><strong>첫째</strong><em>둘째</em>끝</p>",
+    );
+    const expected = editor.getJSON();
+    const source = editor.getMarkdown();
+    expect(rendered(source).textContent).toBe("첫째둘째끝");
+    editor.commands.setContent(source, { contentType: "markdown" });
+    expect(editor.getJSON()).toEqual(expected);
+    editor.destroy();
+  });
+
+  it("changes only the selected range, keeping links and undo history", () => {
+    const editor = createEditor("[가나다라](https://example.com)");
+    editor.commands.setTextSelection({ from: 2, to: 4 });
+    editor.commands.toggleUnderline();
+    const before = editor.getJSON();
+    editor.commands.setTextSelection({ from: 3, to: 5 });
+    editor.commands.toggleBold();
+    const after = editor.getJSON();
+    const source = editor.getMarkdown();
+    const view = rendered(source);
+    expect(view.querySelector("u")?.textContent).toBe("나");
+    expect(view.querySelector("strong")?.textContent).toBe("다라");
+    expect(view.querySelector("a")?.textContent).toBe("가나다라");
+    expect(hasUnsupportedHtml(source)).toBe(false);
+    editor.commands.undo();
+    expect(editor.getJSON()).toEqual(before);
+    editor.commands.redo();
+    expect(editor.getJSON()).toEqual(after);
+    editor.commands.setContent(source, { contentType: "markdown" });
+    expect(editor.getJSON()).toEqual(after);
+    editor.destroy();
+  });
+
+  it("keeps existing formatted text and limits new rich text pasted next to it", () => {
+    const editor = createEditor("**<u>기존</u>** ");
+    const existing = editor.state.doc.nodeAt(1);
+    expect(existing?.marks).toHaveLength(2);
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    editor.view.pasteHTML(
+      "<p><strong><em>추가</em></strong></p>",
+      new Event("paste") as ClipboardEvent,
+    );
+    expect(editor.state.doc.nodeAt(1)).toEqual(existing);
+    expect(editor.state.doc.lastChild?.lastChild?.textContent).toBe("추가");
+    expect(editor.state.doc.lastChild?.lastChild?.marks).toHaveLength(1);
+    editor.destroy();
+  });
+});
+
 describe("Tiptap Markdown preservation", () => {
+  it("accepts plain underline pairs before the editor opens and blocks other HTML", () => {
+    expect(hasUnsupportedHtml("<u>**강조**</u> <u>밑줄</u>")).toBe(false);
+    for (const source of [
+      "<u>열림",
+      "닫힘</u>",
+      '<u class="custom">속성</u>',
+      "<u>본문 <span>태그</span></u>",
+      "<u>첫 문단\n\n다음 문단</u>",
+    ]) {
+      expect(hasUnsupportedHtml(source), source).toBe(true);
+    }
+    expect(
+      rendered('<u class="custom">속성</u>').querySelector("u"),
+    ).toBeNull();
+  });
   it.each([
     [
       "![photo](https://example.com/photo.png)",
@@ -303,35 +411,32 @@ describe("Tiptap Markdown preservation", () => {
     editor.commands.setTextSelection({ from: 1, to: 3 });
     editor.commands.toggleUnderline();
     const source = editor.getMarkdown();
-    expect(source).toContain("++밑줄++");
+    expect(source).toContain("<u>밑줄</u>");
+    expect(hasUnsupportedHtml(source)).toBe(false);
     expect(renderToStaticMarkup(<MarkdownContent source={source} />)).toContain(
       "<u>밑줄</u>",
     );
     editor.commands.setContent(source, { contentType: "markdown" });
     expect(editor.getHTML()).toContain("<u>밑줄</u>");
     expect(
-      renderToStaticMarkup(<MarkdownContent source="++**강조**++" />),
+      renderToStaticMarkup(<MarkdownContent source="<u>**강조**</u>" />),
     ).toContain("<u><strong>강조</strong></u>");
     const literal = renderToStaticMarkup(
-      <MarkdownContent source={"\\+\\+그대로\\+\\+"} />,
+      <MarkdownContent source="++그대로++" />,
     );
     expect(literal).not.toContain("<u>");
     expect(literal).toContain("++그대로++");
     expect(
       renderToStaticMarkup(
-        <MarkdownContent source={"문장++밑줄++ \\+\\+그대로\\+\\+"} />,
+        <MarkdownContent source={"문장<u>밑줄</u> \\+\\+그대로\\+\\+"} />,
       ),
     ).toContain("문장<u>밑줄</u> ++그대로++");
     expect(
       renderToStaticMarkup(<MarkdownContent source="C++ and C++" />),
     ).toContain("C++ and C++");
-    expect(
-      renderToStaticMarkup(
-        <ReactMarkdown remarkPlugins={[remarkUnderline]}>
-          {"`++code++`"}
-        </ReactMarkdown>,
-      ),
-    ).toContain("<code>++code++</code>");
+    expect(rendered("`<u>code</u>`").querySelector("code")?.textContent).toBe(
+      "<u>code</u>",
+    );
     editor.destroy();
   });
   it("highlights editable code without changing saved Markdown", async () => {
@@ -666,7 +771,7 @@ describe("Tiptap Markdown preservation", () => {
         `${name}: offset ${mismatch}; lengths ${a.length}/${b.length}`,
       ).toBe(b.slice(Math.max(0, mismatch - 50), mismatch + 120));
       expect(a.length, name).toBe(b.length);
-      for (const selector of ["pre code", "img", "a"]) {
+      for (const selector of ["pre code", "img", "a", "u"]) {
         const values = (div: HTMLElement) =>
           Array.from(div.querySelectorAll(selector)).map((el) =>
             selector === "img"

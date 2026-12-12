@@ -47,7 +47,38 @@ describe("self-hosted link preview", () => {
     remote.agents.length = 0;
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://blog.example.com");
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("checks each redirect and logs no destination or upstream error details", async () => {
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+    remote.lookup
+      .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }])
+      .mockResolvedValueOnce([{ address: "127.0.0.1", family: 4 }]);
+    remote.fetch.mockResolvedValueOnce(
+      new Response(null, {
+        status: 302,
+        headers: { location: "https://redirect.example/path?key=private" },
+      }),
+    );
+    const { getLinkPreview } = await import("./link-preview");
+    const url = "https://external.example/post";
+    await expect(getLinkPreview(url)).resolves.toMatchObject({
+      title: "external.example",
+    });
+    expect(remote.lookup).toHaveBeenCalledTimes(2);
+    expect(remote.fetch).toHaveBeenCalledTimes(1);
+    remote.lookup.mockRejectedValueOnce(
+      new Error("sensitive upstream response"),
+    );
+    await getLinkPreview(url);
+    expect(log.mock.calls).toEqual([
+      ["[link-preview] Failed to load metadata."],
+      ["[link-preview] Failed to load metadata."],
+    ]);
+  });
 
   it("uses existing post data instead of fetching the deployed page", async () => {
     vi.mocked(getPostSummary).mockResolvedValue({

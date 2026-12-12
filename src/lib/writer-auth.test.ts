@@ -44,10 +44,54 @@ beforeEach(() => {
   state.cookie = "";
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 describe("writer trust boundaries", () => {
+  it("keeps image authorization failures private and preserves response contracts", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const body = JSON.stringify({
+      type: "blob.generate-presigned-url",
+      payload: {
+        pathname: "posts/art/cover/b4300eb9-7058-4f2b-82e0-857745ccc2a9.png",
+      },
+    });
+    async function check(
+      status: number,
+      data = body,
+      origin = "https://blog.example",
+    ) {
+      const response = await imageUpload(
+        new Request("https://blog.example/api/write/images", {
+          method: "POST",
+          headers: { origin, "content-type": "application/json" },
+          body: data,
+        }),
+      );
+      expect(response.status).toBe(status);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      return response.json();
+    }
+    expect(await check(400, "{}")).toEqual({ message: "잘못된 요청입니다." });
+    await check(401);
+    state.cookie = createWriterSession();
+    await check(403, body, "https://other.example");
+    await check(400, "{");
+    expect(issueSignedToken).not.toHaveBeenCalled();
+    vi.mocked(issueSignedToken).mockRejectedValueOnce(
+      new Error("sensitive provider detail"),
+    );
+    expect(await check(400)).toEqual({
+      message:
+        "이미지 업로드를 승인하지 못했습니다. 로그인과 Blob 설정을 확인해 주세요.",
+    });
+    expect(log).toHaveBeenLastCalledWith(
+      "[writer] Image authorization failed",
+      { stage: "signing" },
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/sensitive|b4300eb9/);
+  });
   it("accepts current post image folders while rejecting old and unsafe paths", async () => {
     state.cookie = createWriterSession();
     const id = "b4300eb9-7058-4f2b-82e0-857745ccc2a9";

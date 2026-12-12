@@ -1,4 +1,5 @@
 import { registerHooks } from "node:module";
+import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
@@ -49,15 +50,69 @@ registerHooks({
 try {
   const { rebuildPostIndex } =
     await import("../src/infrastructure/github/post-mutations.ts");
-  const { getStoredPostsWithSha } =
-    await import("../src/infrastructure/github/post-store.ts");
   if (process.argv.includes("--check")) {
     if (process.env.CONTENT_SOURCE === "github")
       throw new Error(
         "--check requires CONTENT_SOURCE=local; it never writes to GitHub.",
       );
-    const posts = await getStoredPostsWithSha();
-    console.log(`Validated ${posts.length} local posts.`);
+    const { readLocalPosts } =
+      await import("../src/infrastructure/github/post-store.ts");
+    const {
+      blobSha,
+      buildPostIndex,
+      catalogSchema,
+      chunkPath,
+      decodeChunk,
+      manifestSchema,
+      searchDocument,
+      searchSchema,
+      summarize,
+    } = await import("../src/lib/content/post-index.ts");
+    const posts = await readLocalPosts();
+    const index = buildPostIndex(posts);
+    const manifest = manifestSchema.parse(index.manifest);
+    const files = new Map(
+      index.files.map(({ path, content }) => [path, content]),
+    );
+    function readChunk(kind, sha) {
+      const content = files.get(chunkPath(kind, sha));
+      assert(content && blobSha(content) === sha, "Invalid index chunk");
+      return decodeChunk(content);
+    }
+    const catalog = manifest.catalog.flatMap(({ sha }) =>
+      catalogSchema.parse(readChunk("catalog", sha)),
+    );
+    const bySlug = new Map(catalog.map((entry) => [entry.post.slug, entry]));
+    assert.equal(catalog.length, posts.length);
+    const search = new Map();
+    for (const { sha } of manifest.search) {
+      for (const { slug, text, part = 0 } of searchSchema.parse(
+        readChunk("search", sha),
+      )) {
+        const parts = search.get(slug) ?? [];
+        assert.equal(part, parts.length, "Unexpected search part");
+        parts.push(text);
+        search.set(slug, parts);
+      }
+    }
+    for (const { post, sha } of posts) {
+      assert.deepEqual(
+        bySlug.get(post.slug),
+        summarize(post, sha),
+        "Catalog mismatch",
+      );
+      if (post.published) {
+        assert(
+          search.get(post.slug)?.join("") === searchDocument(post).text,
+          "Search mismatch",
+        );
+        search.delete(post.slug);
+      }
+    }
+    assert.equal(search.size, 0, "Unexpected post in public search");
+    console.log(
+      `Validated ${posts.length} local posts and ${files.size} index chunks.`,
+    );
   } else {
     const { GITHUB_OWNER, GITHUB_REPO, GITHUB_CONTENT_BRANCH, GITHUB_TOKEN } =
       process.env;

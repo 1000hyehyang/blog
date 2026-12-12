@@ -33,6 +33,7 @@ async function appearance(root: Locator, editing: boolean) {
       listParagraphs: "li p",
       checkboxLabels: 'li[data-type="taskItem"] > label',
       inline: editing ? "p > code" : ".markdown-inline-code",
+      underline: "u",
       code: "pre",
       cells: "th,td",
       rule: "hr",
@@ -108,6 +109,10 @@ for (const theme of ["light", "dark"]) {
     await page.goto("/fixture-id-8");
     const published = page.locator("article .prose:visible");
     await expect(published.locator("pre")).toBeVisible();
+    await expect(published.locator("u")).toHaveCSS(
+      "text-decoration-line",
+      "underline",
+    );
     await expect(
       published.getByRole("button", { name: "사진 확대 보기", exact: true }),
     ).toBeAttached();
@@ -141,6 +146,11 @@ for (const theme of ["light", "dark"]) {
     await page.goto("/write?draft=parity");
     const editor = page.getByRole("textbox", { name: "본문 편집기" });
     await expect(editor.locator("pre")).toBeVisible();
+    await expect(editor).toBeEditable();
+    await expect(editor.locator("u")).toHaveCSS(
+      "text-decoration-line",
+      "underline",
+    );
     await page.evaluate(() => document.fonts.ready);
     const actual = await appearance(editor, true);
     if (isMobile) {

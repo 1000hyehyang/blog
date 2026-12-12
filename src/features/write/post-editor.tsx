@@ -20,7 +20,8 @@ import { EditorToolbar } from "./editor-toolbar";
 import { EditorBodySkeleton } from "./writer-skeleton";
 import { editorExtensions, hasUnsupportedHtml } from "./editor-extensions";
 import { TableOverlay } from "./table-overlay";
-import { ImageEditor, nextCoverImageSrc } from "./image-editor";
+import { ImageEditor } from "./image-editor";
+import { nextCoverImageSrc } from "./cover-image";
 import { ImageLayoutDialog } from "./image-layout-dialog";
 import { parseExternalHttpUrl } from "@/lib/link-preview";
 import styles from "./writer.module.css";
@@ -256,7 +257,8 @@ function LoadedPostEditor({
     feedback,
   });
   useEffect(() => {
-    editor?.setEditable(!busy && !unsupported);
+    const editable = !busy && !unsupported;
+    if (editor && editor.isEditable !== editable) editor.setEditable(editable);
   }, [editor, busy, unsupported]);
   useEffect(() => {
     if (!dirty && !busy) return;

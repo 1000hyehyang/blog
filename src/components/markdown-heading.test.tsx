@@ -35,7 +35,7 @@ describe("MarkdownContent headings", () => {
   it("ignores fenced code and shares unique IDs for entities, nested and Setext headings", () => {
     expect(extractHeadings("~~~md\n# fake\n~~~")).toEqual([]);
     const source =
-      "## Repeat\n\n## Repeat\n\n## Repeat-2\n\n## A &amp; B\n\nTitle\n=====\n\n> ## ++Nested++\n\n## !!!";
+      "## Repeat\n\n## Repeat\n\n## Repeat-2\n\n## A &amp; B\n\nTitle\n=====\n\n> ## <u>Nested</u>\n\n## !!!";
     const headings = extractHeadings(source);
     expect(headings.map(({ id }) => id)).toEqual([
       "repeat",

@@ -220,6 +220,7 @@ test("robots·사이트맵·RSS·네이버 확인 파일을 공개 루트에서 
 }) => {
   const robots = await request.get("/robots.txt");
   expect(robots.status()).toBe(200);
+  expect(robots.headers()["x-content-type-options"]).toBe("nosniff");
   const rules = await robots.text();
   expect(rules).toContain("Allow: /");
   expect(rules).not.toContain("Disallow: /\n");

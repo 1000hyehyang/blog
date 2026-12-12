@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const POST_BODY_MAX_BYTES = 5 * 1024 * 1024;
+export const comparePostSlugs = new Intl.Collator("en", { numeric: true })
+  .compare;
 export const POST_REQUEST_MAX_BYTES = POST_BODY_MAX_BYTES * 6 + 128 * 1024;
 
 export const slugSchema = z

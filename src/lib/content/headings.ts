@@ -1,14 +1,10 @@
 import type { Root, RootContent } from "mdast";
-import remarkParse from "remark-parse";
-import { unified } from "unified";
-import { markdownPlugins } from "../markdown-plugins";
+import { parseMarkdown } from "../markdown-plugins";
 import { headingText } from "../markdown-headings";
 import type { PostHeading } from "./index";
 
-const markdown = unified().use(remarkParse).use(markdownPlugins);
-
 export function extractHeadings(source: string): PostHeading[] {
-  const tree = markdown.runSync(markdown.parse(source), source) as Root;
+  const tree = parseMarkdown(source);
   const headings: PostHeading[] = [];
   function visit(node: Root | RootContent) {
     if (node.type === "heading" && node.depth <= 3) {

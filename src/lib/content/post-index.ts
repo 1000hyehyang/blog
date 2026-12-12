@@ -84,6 +84,27 @@ export function decodeChunk(content: string): unknown {
   );
 }
 
+export function buildPostIndex(posts: { post: FilePost; sha: string }[]) {
+  const entries = posts.map(({ post, sha }) => summarize(post, sha));
+  assertUniquePosts(entries);
+  const catalog = buildChunks("catalog", entries);
+  const published = posts.filter(({ post }) => post.published);
+  const search = buildChunks(
+    "search",
+    published.map(({ post }) => searchDocument(post)),
+  );
+  const manifest: IndexManifest = {
+    version: 1,
+    catalog: catalog.refs,
+    search: search.refs,
+  };
+  return {
+    manifest,
+    files: [...catalog.files, ...search.files],
+    published: published.length,
+  };
+}
+
 export function buildChunks(
   kind: "catalog" | "search",
   values: (SearchDocument | CatalogEntry)[],

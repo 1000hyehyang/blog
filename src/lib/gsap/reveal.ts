@@ -9,7 +9,7 @@ const REVEAL_STAGGER = 0.08;
 const REVEAL_EASE = "power2.out";
 const REVEAL_SCROLL_START = "top 88%";
 
-export function prefersReducedMotion() {
+function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 

@@ -20,7 +20,7 @@ it("publishes parseable RSS with absolute article IDs and actual modification da
     slug: "storage-slug",
     title: 'A & B <C> "D"',
     excerpt: "요약 & 설명",
-    body: '# 제목\n\n요약 뒤의 전체 본문 & 설명\u0000\n\n```js\nconst end = "</script>";\n```\n\n[내부 링크](/posts)\n\n![그림](/photo.png)\n\n[위험](javascript:alert)\n\n<script>alert(1)</script>\n\n본문 마지막 문장',
+    body: '# 제목\n\n요약 뒤의 전체 본문 & 설명\u0000\n\n```js\nconst end = "</script>";\n```\n\n[내부 링크](/posts)\n\n![그림](/photo.png)\n\n[위험](javascript:alert)\n\n<script>alert(1)</script>\n\n본문 <u>마지막</u> 문장',
     category: { name: "Study", slug: "study" },
     coverImage: { src: "" },
     tags: [],
@@ -46,6 +46,7 @@ it("publishes parseable RSS with absolute article IDs and actual modification da
     "text/html",
   );
   expect(body.body.textContent).toContain("본문 마지막 문장");
+  expect(body.querySelector("u")?.textContent).toBe("마지막");
   expect(body.querySelector("code")?.textContent).toContain("</script>");
   expect(body.querySelector("a")?.href).toBe(`${siteConfig.url}/posts`);
   expect(body.querySelector("img")?.src).toBe(`${siteConfig.url}/photo.png`);

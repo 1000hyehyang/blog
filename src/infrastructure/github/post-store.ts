@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { readLimitedResponseText } from "@/lib/limited-response";
 import type { PinnedPost } from "@/domain/pinned-posts";
+import { comparePostSlugs } from "@/domain/post";
 import { resolvePostPublishedAt } from "@/lib/content";
 import {
   parsePostFile,
@@ -198,7 +199,7 @@ export function sortCatalog(entries: CatalogEntry[]) {
     (a, b) =>
       Date.parse(resolvePostPublishedAt(b.post)) -
         Date.parse(resolvePostPublishedAt(a.post)) ||
-      a.post.slug.localeCompare(b.post.slug, "en", { numeric: true }),
+      comparePostSlugs(a.post.slug, b.post.slug),
   );
 }
 

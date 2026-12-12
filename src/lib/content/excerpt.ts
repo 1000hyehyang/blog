@@ -1,10 +1,6 @@
-import remarkParse from "remark-parse";
-import { unified } from "unified";
-
-import { markdownPlugins } from "@/lib/markdown-plugins";
+import { parseMarkdown } from "@/lib/markdown-plugins";
 
 const DEFAULT_EXCERPT_LENGTH = 150;
-const markdown = unified().use(remarkParse).use(markdownPlugins);
 const graphemes = new Intl.Segmenter("ko", { granularity: "grapheme" });
 const blockTypes = new Set([
   "root",
@@ -29,7 +25,7 @@ function textOf(node: TextNode): string {
 }
 
 export function createExcerpt(source: string, length = DEFAULT_EXCERPT_LENGTH) {
-  const tree = markdown.runSync(markdown.parse(source), source);
+  const tree = parseMarkdown(source);
   const plainText = textOf(tree).replace(/\s+/g, " ").trim();
   let preview = "";
   let count = 0;

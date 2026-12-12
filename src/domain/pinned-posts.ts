@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { slugSchema, type PostSummary } from "./post";
+import { comparePostSlugs, slugSchema, type PostSummary } from "./post";
 
 export const pinnedOrderSchema = z.object({
   base: z.array(slugSchema).max(999),
@@ -19,7 +19,7 @@ export function compareFeaturedPosts(a: PostSummary, b: PostSummary) {
   return (
     (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999) ||
     Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
-    a.slug.localeCompare(b.slug, "en", { numeric: true })
+    comparePostSlugs(a.slug, b.slug)
   );
 }
 

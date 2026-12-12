@@ -26,6 +26,7 @@ import {
   searchDocument,
   indexBucket,
   buildChunks,
+  buildPostIndex,
   chunkPath,
   assertUniquePosts,
   type IndexManifest,
@@ -238,25 +239,11 @@ export async function rebuildPostIndex(source: {
     throw new PostStoreError("GitHub 콘텐츠 설정이 필요합니다.", 503);
   const ref = gitShaSchema.parse(source.ref);
   const manifest = await readManifest(ref);
-  const entries = source.posts.map(({ post, sha }) => summarize(post, sha));
-  assertUniquePosts(entries);
-  const catalog = buildChunks("catalog", entries);
-  const search = buildChunks(
-    "search",
-    source.posts
-      .filter(({ post }) => post.published)
-      .map(({ post }) => searchDocument(post)),
-  );
-  const next: IndexManifest = {
-    version: 1,
-    catalog: catalog.refs,
-    search: search.refs,
-  };
+  const { manifest: next, files, published } = buildPostIndex(source.posts);
   const previous = new Set([
     ...(manifest?.catalog.map(({ sha }) => chunkPath("catalog", sha)) ?? []),
     ...(manifest?.search.map(({ sha }) => chunkPath("search", sha)) ?? []),
   ]);
-  const files = [...catalog.files, ...search.files];
   const current = new Set(files.map(({ path }) => path));
   await commitFiles(
     ref,
@@ -269,6 +256,6 @@ export async function rebuildPostIndex(source: {
   );
   return {
     posts: source.posts.length,
-    published: source.posts.filter(({ post }) => post.published).length,
+    published,
   };
 }

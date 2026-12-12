@@ -7,16 +7,19 @@ afterEach(() => {
 });
 
 describe("site URL", () => {
-  it("only adds a site-wide noindex header to preview deployments", async () => {
+  it("sets nosniff everywhere and only adds noindex on previews", async () => {
+    const nosniff = { key: "X-Content-Type-Options", value: "nosniff" };
     vi.stubEnv("VERCEL_ENV", "preview");
     expect(await nextConfig.headers!()).toEqual([
       {
         source: "/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+        headers: [nosniff, { key: "X-Robots-Tag", value: "noindex" }],
       },
     ]);
     vi.stubEnv("VERCEL_ENV", "production");
-    expect(await nextConfig.headers!()).toEqual([]);
+    expect(await nextConfig.headers!()).toEqual([
+      { source: "/:path*", headers: [nosniff] },
+    ]);
   });
   it("removes trailing slashes from the configured URL", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://blog.example.com///");
