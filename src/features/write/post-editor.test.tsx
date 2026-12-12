@@ -651,15 +651,19 @@ describe("writer data preservation", () => {
     act(() => {
       editor.commands.insertContentAt(1, "first");
       editor.commands.insertContentAt(1, "latest");
+      editor.commands.insertContentAt(0, {
+        type: "paragraph",
+        content: [{ type: "text", text: "+ 추가 설명" }],
+      });
     });
     expect(serialize).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "완료" }));
     fireEvent.click(screen.getByRole("button", { name: "수정 완료" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     expect(serialize).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body).post.body).toContain(
-      "latestfirst",
-    );
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body).post.body;
+    expect(body).toContain("latestfirst");
+    expect(body).toContain("\\+ 추가 설명");
   });
   it("keeps the image folder ID through drafts and publishing, using the category selected for each upload", async () => {
     const fetchMock = vi

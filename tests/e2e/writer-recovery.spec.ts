@@ -21,6 +21,31 @@ test.beforeEach(async ({ page }) => {
   ]);
 });
 
+test("undoing a plus list keeps the literal plus after reopening a draft", async ({
+  page,
+}) => {
+  await page.goto("/write");
+  await page.getByLabel("제목", { exact: true }).fill("목록 변환 취소");
+  const editor = page.getByRole("textbox", { name: "본문 편집기" });
+  await editor.click();
+  await page.keyboard.type("+ ");
+  await expect(editor.locator("ul")).toHaveCount(1);
+  await page.keyboard.press("Backspace");
+  await expect(editor.locator("ul")).toHaveCount(0);
+  await page.keyboard.insertText("추가 설명");
+  await expect(editor).toHaveText("+ 추가 설명");
+
+  await page.getByRole("button", { name: "임시 저장", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "임시 저장", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/write\?draft=post-/);
+  await page.reload();
+  await expect(editor).toHaveText("+ 추가 설명");
+  await expect(editor.locator("ul")).toHaveCount(0);
+});
+
 test("preserves image destinations through metadata saves, body edits and reopening", async ({
   page,
 }) => {

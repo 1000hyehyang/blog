@@ -34,8 +34,13 @@ const SafeTable = Table.extend({
 });
 
 const PreservedParagraph = Paragraph.extend({
-  renderMarkdown: (node, helpers) =>
-    node.content?.length ? helpers.renderChildren(node.content) : "&nbsp;",
+  renderMarkdown: (node, helpers) => {
+    if (!node.content?.length) return "&nbsp;";
+    // After undoing an automatic list, a leading plus is literal paragraph text.
+    return helpers
+      .renderChildren(node.content)
+      .replace(/^( {0,3})\+(?=[ \t]|$)/gm, "$1\\+");
+  },
 });
 
 const ImageAwareLink = Link.extend({

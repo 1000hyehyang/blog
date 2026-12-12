@@ -225,6 +225,29 @@ describe("Tiptap Markdown preservation", () => {
     }
     editor.destroy();
   });
+  it("keeps literal list markers in paragraphs while preserving real lists and code", () => {
+    const editor = new Editor({
+      extensions: editorExtensions(),
+      content:
+        "<p>+ 추가 설명</p><p>+</p><p>앞<br>+ 다음 줄</p>" +
+        "<blockquote><p>+ 인용</p></blockquote><ul><li><p>목록</p></li></ul>" +
+        "<pre><code>+ 코드</code></pre><p>+1과 C++</p>",
+    });
+    const original = editor.getJSON();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const source = editor.getMarkdown();
+      const view = rendered(source);
+      expect(view.querySelectorAll("li")).toHaveLength(1);
+      expect(view.querySelector("li")?.textContent).toBe("목록");
+      expect(view.querySelector("blockquote")?.textContent).toContain("+ 인용");
+      expect(view.querySelector("code")?.textContent.trim()).toBe("+ 코드");
+      expect(view.querySelector("p")?.textContent).toBe("+ 추가 설명");
+      expect(source).toContain("+1과 C++");
+      editor.commands.setContent(source, { contentType: "markdown" });
+      expect(editor.getJSON()).toEqual(original);
+    }
+    editor.destroy();
+  });
   it("preserves every empty paragraph through publishing and repeated reopening", () => {
     const editor = new Editor({
       extensions: editorExtensions(),
