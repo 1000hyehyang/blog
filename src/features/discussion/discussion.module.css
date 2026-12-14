@@ -1,5 +1,6 @@
 .discussion {
   --accent: #c2410c;
+  --selection-accent: #fdba74;
   --bubble-background: var(--muted);
   --prompt-surface: color-mix(in oklab, var(--muted) 72%, var(--border));
   --prompt-input: var(--background);
@@ -25,8 +26,7 @@
   opacity: 0.5;
 }
 .primary,
-.preview button,
-.pager button {
+.preview button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -35,10 +35,6 @@
   padding: 0 16px;
   border-radius: 999px;
   font-weight: 600;
-}
-.pager button {
-  border: 1px solid var(--border);
-  background: var(--card);
 }
 .primary {
   background: var(--foreground);
@@ -404,13 +400,6 @@
 .replies > li:not(:last-child):after {
   bottom: 0;
 }
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 24px;
-}
 .dialog {
   margin: auto;
   border: 0;
@@ -443,6 +432,10 @@
   height: 42px;
   border-radius: 50%;
   background: var(--muted);
+  transition: background-color 150ms;
+}
+.icon:hover {
+  background: color-mix(in oklab, var(--muted) 94%, var(--foreground));
 }
 .preview {
   display: flex;
@@ -538,8 +531,8 @@
 }
 .choices > button[aria-pressed="true"],
 .styleChoices > button[aria-pressed="true"] {
-  background: color-mix(in srgb, #fdba74 14%, var(--card));
-  box-shadow: inset 0 0 0 3px #fdba74;
+  background: color-mix(in srgb, var(--selection-accent) 14%, var(--card));
+  box-shadow: inset 0 0 0 3px var(--selection-accent);
 }
 .paletteSection {
   display: flex;
@@ -576,7 +569,7 @@
 .swatches > button[aria-pressed="true"] {
   box-shadow:
     0 0 0 2px var(--card),
-    0 0 0 4.5px #fdba74;
+    0 0 0 4.5px var(--selection-accent);
 }
 .sheet > .primary {
   min-height: 48px;

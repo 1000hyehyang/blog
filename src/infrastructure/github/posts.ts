@@ -138,32 +138,44 @@ async function readPostContent(entry: CatalogEntry) {
 export async function getRecentPostContents(limit: number) {
   return batches((await publicCatalog()).slice(0, limit), readPostContent);
 }
-function paginate<T extends { slug: string }>(
-  posts: T[],
-  options: { first?: number; after?: string },
-) {
-  const cursor = options.after
-    ? posts.findIndex((post) => post.slug === options.after) + 1
-    : 0;
-  const start = options.after && cursor === 0 ? posts.length : cursor;
+export const POSTS_PAGE_SIZE = 12;
+
+export function parsePageParam(value: string | string[] | undefined): {
+  page: number;
+  valid: boolean;
+} {
+  if (value === undefined) return { page: 1, valid: true };
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value))
+    return { page: 0, valid: false };
+  const page = Number(value);
+  return Number.isSafeInteger(page)
+    ? { page, valid: true }
+    : { page: 0, valid: false };
+}
+
+function paginate<T>(posts: T[], options: { first?: number; page?: number }) {
   const count = Number.isFinite(options.first)
     ? Math.max(1, Math.min(Math.floor(options.first!), 50))
-    : 12;
-  const page = posts.slice(start, start + count);
-  const hasNextPage = start + page.length < posts.length;
+    : POSTS_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(posts.length / count));
+  const rawPage = options.page ?? 1;
+  const validPage =
+    Number.isSafeInteger(rawPage) &&
+    rawPage >= 1 &&
+    (rawPage === 1 || rawPage <= totalPages);
+  const start = validPage ? (rawPage - 1) * count : posts.length;
+  const pagePosts = validPage ? posts.slice(start, start + count) : [];
   return {
-    posts: page,
+    posts: pagePosts,
     totalCount: posts.length,
-    pageInfo: {
-      hasNextPage,
-      endCursor: hasNextPage ? page.at(-1)!.slug : null,
-    },
+    page: validPage ? rawPage : 0,
+    totalPages,
   };
 }
 export async function getPosts(
   options: {
     first?: number;
-    after?: string;
+    page?: number;
     sort?: "latest" | "oldest";
     category?: string;
     series?: string;
@@ -176,7 +188,7 @@ export async function getPosts(
 }
 export async function searchPosts(
   query: string,
-  options: { first?: number; after?: string } = {},
+  options: { first?: number; page?: number } = {},
 ) {
   const normalized =
     typeof query === "string" ? query.trim().toLocaleLowerCase() : "";

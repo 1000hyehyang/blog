@@ -3,13 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCategoryNavigation, siteConfig } from "@/config/site";
 import { PostListing } from "@/features/post/post-listing";
-import { getAllPosts, getPosts } from "@/infrastructure/github/posts";
+import {
+  getAllPosts,
+  getPosts,
+  parsePageParam,
+  POSTS_PAGE_SIZE,
+} from "@/infrastructure/github/posts";
 import { routes } from "@/lib/routes";
 import { missingPageMetadata } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ category: string; series: string }>;
-  searchParams: Promise<{ cursor?: string }>;
+  searchParams: Promise<{ page?: string }>;
 };
 function resolveSeries(category: string, slug: string) {
   const navigation = getCategoryNavigation(category);
@@ -25,13 +30,15 @@ export async function generateMetadata({
   const navigation = getCategoryNavigation(category);
   const series = navigation?.series.find((item) => item.slug === slug);
   if (!navigation || !series) return missingPageMetadata;
-  const { cursor } = await searchParams;
+  const { page: rawPage } = await searchParams;
+  const { page, valid } = parsePageParam(rawPage);
+  if (!valid) return missingPageMetadata;
   const posts = await getAllPosts({ category, series: slug });
-  if (cursor) {
-    const index = posts.findIndex((post) => post.slug === cursor);
-    if (index === -1 || index === posts.length - 1) return missingPageMetadata;
+  if (page > 1) {
+    const totalPages = Math.max(1, Math.ceil(posts.length / POSTS_PAGE_SIZE));
+    if (page > totalPages) return missingPageMetadata;
   }
-  const canonical = `${routes.series(category, slug)}${cursor ? `?${new URLSearchParams({ cursor })}` : ""}`;
+  const canonical = `${routes.series(category, slug)}${page > 1 ? `?page=${page}` : ""}`;
   const title = `${series.label} · ${navigation.label}`;
   const description =
     series.description ?? `${siteConfig.name}의 ${series.label} 시리즈`;
@@ -60,13 +67,15 @@ export async function generateMetadata({
 export default async function SeriesPage({ params, searchParams }: Props) {
   const { category, series: slug } = await params;
   const { navigation, series } = resolveSeries(category, slug);
-  const { cursor } = await searchParams;
+  const { page: rawPage } = await searchParams;
+  const { page, valid } = parsePageParam(rawPage);
+  if (!valid) notFound();
   const result = await getPosts({
     category,
     series: series.slug,
-    after: cursor,
+    page,
   });
-  if (cursor && !result.posts.length) notFound();
+  if (page > 1 && !result.posts.length) notFound();
   return (
     <div className="page-shell">
       <nav aria-label="현재 위치" className="mb-6 text-sm text-secondary">
@@ -109,11 +118,11 @@ export default async function SeriesPage({ params, searchParams }: Props) {
       <PostListing
         posts={result.posts}
         category={category}
-        nextHref={
-          result.pageInfo.endCursor
-            ? `${routes.series(category, slug)}?${new URLSearchParams({ cursor: result.pageInfo.endCursor })}`
-            : undefined
-        }
+        pagination={{
+          page: result.page,
+          totalPages: result.totalPages,
+          href: { pathname: routes.series(category, slug) },
+        }}
       />
     </div>
   );

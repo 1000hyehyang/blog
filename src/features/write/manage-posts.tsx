@@ -14,7 +14,8 @@ import {
 } from "./local-drafts";
 import { DamagedDrafts } from "./damaged-drafts";
 import { deletePostRequest } from "./post-api";
-import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Pagination } from "@/components/ui/pagination";
 import type { FilePost } from "@/lib/content/post-file";
 import { formatNumericDate, resolvePostPublishedAt } from "@/lib/content";
 import { siteConfig } from "@/config/site";
@@ -342,27 +343,13 @@ export function ManagePosts({
           )}
         </div>
       )}
-      <nav className={styles.pagination} aria-label="글 목록 페이지">
-        <button
-          type="button"
-          aria-label="이전 페이지"
-          disabled={current === 1}
-          onClick={() => setPage(current - 1)}
-        >
-          <ChevronLeft size={16} />
-        </button>
-        <span>
-          {current} / {pages}
-        </span>
-        <button
-          type="button"
-          aria-label="다음 페이지"
-          disabled={current === pages}
-          onClick={() => setPage(current + 1)}
-        >
-          <ChevronRight size={16} />
-        </button>
-      </nav>
+      <Pagination
+        totalPages={pages}
+        page={current}
+        onPageChange={setPage}
+        aria-label="글 목록 페이지"
+        className={styles.pagination}
+      />
     </section>
   );
 }

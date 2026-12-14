@@ -18,7 +18,7 @@ test("public routes and both 404 pages retain the blog frame", async ({
     ["post-not-found", "/not-a-post"],
     ["global-not-found", "/missing/nested/page"],
     ["category-not-found", "/category/missing"],
-    ["posts-not-found", "/posts?cursor=missing"],
+    ["posts-not-found", "/posts?page=missing"],
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading").first()).toBeVisible();

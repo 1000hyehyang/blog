@@ -13,7 +13,7 @@ export const avatarParts = {
       (_, i) => `brow-${1 + Math.floor(i / 3)}-${i % 3}`,
     ),
   ],
-  hair: ["none", ...Array.from({ length: 25 }, (_, i) => `hair-${i + 1}`)],
+  hair: ["none", ...Array.from({ length: 30 }, (_, i) => `hair-${i + 1}`)],
   mouth: ["mouth-0", "mouth-1", "mouth-2", "mouth-3"],
   glasses: ["none", "face_item-1"],
   blush: ["none", "flushing"],

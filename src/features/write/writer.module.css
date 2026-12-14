@@ -1416,9 +1416,16 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 1.25rem;
   margin-top: 2rem;
-  font-size: 0.8rem;
+}
+.writer .pagination button {
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  padding: 0 0.5rem;
+}
+.writer .pagination button[aria-current="page"] {
+  color: var(--background);
 }
 .loginBrand {
   display: flex;

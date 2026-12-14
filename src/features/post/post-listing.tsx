@@ -1,4 +1,7 @@
-import Link from "next/link";
+import {
+  Pagination,
+  type PaginationLinkBase,
+} from "@/components/ui/pagination";
 import type { PostSummary } from "@/domain/post";
 import { ArtGallery } from "./art-gallery";
 import { EmptyState } from "./empty-state";
@@ -7,11 +10,15 @@ import { PostGrid } from "./post-grid";
 export function PostListing({
   posts,
   category,
-  nextHref,
+  pagination,
 }: {
   posts: PostSummary[];
   category: string;
-  nextHref?: string;
+  pagination?: {
+    page: number;
+    totalPages: number;
+    href: PaginationLinkBase;
+  };
 }) {
   const eagerImageSource = posts
     .map((post) =>
@@ -33,15 +40,14 @@ export function PostListing({
       ) : (
         <EmptyState />
       )}
-      {nextHref && (
-        <div className="mt-14 text-center">
-          <Link
-            href={nextHref}
-            className="inline-flex rounded-full border px-6 py-3 text-xs"
-          >
-            다음 포스트
-          </Link>
-        </div>
+      {pagination && pagination.totalPages > 1 && (
+        <Pagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          href={pagination.href}
+          aria-label="포스트 페이지"
+          className="mt-14"
+        />
       )}
     </>
   );

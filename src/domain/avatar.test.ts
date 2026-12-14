@@ -28,7 +28,7 @@ it("only accepts the seven supported parts and a single like state", () => {
   expect(actionSchema.safeParse(action).success).toBe(true);
   for (const patch of [
     { eyes: "none" },
-    { hair: "hair-26" },
+    { hair: "hair-999" },
     { skin: "skin-3" },
     { hat: "none" },
     { mouth: "../file" },

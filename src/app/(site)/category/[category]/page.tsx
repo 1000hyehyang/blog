@@ -6,13 +6,18 @@ import { getCategoryNavigation, siteConfig } from "@/config/site";
 import { PostListing } from "@/features/post/post-listing";
 import { SeriesGrid } from "@/features/post/series-grid";
 import { summarizeSeries } from "@/features/post/post-queries";
-import { getAllPosts, getPosts } from "@/infrastructure/github/posts";
+import {
+  getAllPosts,
+  getPosts,
+  parsePageParam,
+  POSTS_PAGE_SIZE,
+} from "@/infrastructure/github/posts";
 import { routes } from "@/lib/routes";
 import { missingPageMetadata } from "@/lib/seo";
 
 type CategoryPageProps = {
   params: Promise<{ category: string }>;
-  searchParams: Promise<{ cursor?: string; tab?: string }>;
+  searchParams: Promise<{ page?: string; tab?: string }>;
 };
 
 export function generateStaticParams() {
@@ -26,13 +31,15 @@ export async function generateMetadata({
   const { category } = await params;
   const navigation = getCategoryNavigation(category);
   if (!navigation) return missingPageMetadata;
-  const { cursor } = await searchParams;
+  const { page: rawPage } = await searchParams;
+  const { page, valid } = parsePageParam(rawPage);
+  if (!valid) return missingPageMetadata;
   const posts = await getAllPosts({ category });
-  if (cursor) {
-    const index = posts.findIndex((post) => post.slug === cursor);
-    if (index === -1 || index === posts.length - 1) return missingPageMetadata;
+  if (page > 1) {
+    const totalPages = Math.max(1, Math.ceil(posts.length / POSTS_PAGE_SIZE));
+    if (page > totalPages) return missingPageMetadata;
   }
-  const canonical = `${routes.category(category)}${cursor ? `?${new URLSearchParams({ cursor })}` : ""}`;
+  const canonical = `${routes.category(category)}${page > 1 ? `?page=${page}` : ""}`;
 
   const description = `${siteConfig.name}의 ${navigation.label} 글 모음. ${navigation.tagline}`;
 
@@ -67,20 +74,22 @@ export default async function CategoryPage({
   const navigation = getCategoryNavigation(category);
   if (!navigation) notFound();
 
-  const { cursor, tab } = await searchParams;
+  const { page: rawPage, tab } = await searchParams;
+  const { page, valid } = parsePageParam(rawPage);
+  if (!valid) notFound();
   const [result, seriesPosts] = await Promise.all([
-    getPosts({ category, after: cursor }),
+    getPosts({ category, page }),
     navigation.series.length ? getAllPosts({ category }) : Promise.resolve([]),
   ]);
   const series = summarizeSeries(seriesPosts, navigation);
-  if (cursor && !result.posts.length) notFound();
+  if (page > 1 && !result.posts.length) notFound();
 
   return (
     <div className="page-shell">
       <h1 className="page-title">{navigation.label}</h1>
       <p className="mb-12 mt-2 text-sm text-secondary">{navigation.tagline}</p>
       <Tabs
-        key={`${category}:${cursor ?? ""}:${tab ?? ""}`}
+        key={`${category}:${page}:${tab ?? ""}`}
         defaultValue={tab === "series" ? "series" : "all"}
       >
         <TabsList label={`${navigation.label} 글 보기`}>
@@ -91,11 +100,11 @@ export default async function CategoryPage({
           <PostListing
             posts={result.posts}
             category={category}
-            nextHref={
-              result.pageInfo.endCursor
-                ? `${routes.category(category)}?${new URLSearchParams({ cursor: result.pageInfo.endCursor })}`
-                : undefined
-            }
+            pagination={{
+              page: result.page,
+              totalPages: result.totalPages,
+              href: { pathname: routes.category(category) },
+            }}
           />
         </TabsContent>
         <TabsContent value="series">

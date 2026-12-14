@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { Pagination } from "@/components/ui/pagination";
 import { SearchResults } from "@/features/search/search-results";
-import { searchPosts } from "@/infrastructure/github/posts";
+import { parsePageParam, searchPosts } from "@/infrastructure/github/posts";
 import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -14,12 +14,13 @@ export const metadata: Metadata = {
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[]; cursor?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }) {
   const query = await searchParams;
   const q = typeof query.q === "string" ? query.q : "";
-  const cursor = typeof query.cursor === "string" ? query.cursor : undefined;
-  const result = await searchPosts(q, { after: cursor });
+  const rawPage = typeof query.page === "string" ? query.page : undefined;
+  const { page } = parsePageParam(rawPage);
+  const result = await searchPosts(q, { page });
   return (
     <div className="page-shell">
       <SearchResults
@@ -27,15 +28,14 @@ export default async function SearchPage({
         query={q}
         totalCount={result.totalCount}
       />
-      {result.pageInfo.endCursor && (
-        <div className="mt-14 text-center">
-          <Link
-            href={`${routes.search}?${new URLSearchParams({ q, cursor: result.pageInfo.endCursor })}`}
-            className="inline-flex rounded-full border px-6 py-3 text-xs"
-          >
-            다음 포스트
-          </Link>
-        </div>
+      {result.totalPages > 1 && result.page > 0 && (
+        <Pagination
+          page={result.page}
+          totalPages={result.totalPages}
+          href={{ pathname: routes.search, query: { q } }}
+          aria-label="검색 결과 페이지"
+          className="mt-14"
+        />
       )}
     </div>
   );

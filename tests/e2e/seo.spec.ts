@@ -66,8 +66,8 @@ test("페이지별 대표 URL을 유지하고 정렬·검색·관리 화면은 �
 }) => {
   for (const [path, canonical] of [
     ["/posts?sort=latest", "/posts"],
-    ["/posts?cursor=post-3&sort=latest", "/posts?cursor=post-3"],
-    ["/posts?cursor=post-3&sort=oldest", "/posts?cursor=post-3&sort=oldest"],
+    ["/posts?page=1&sort=latest", "/posts"],
+    ["/posts?page=1&sort=oldest", "/posts?sort=oldest"],
   ]) {
     await page.goto(path);
     const link = page.locator('link[rel="canonical"]');
@@ -86,9 +86,9 @@ test("페이지별 대표 URL을 유지하고 정렬·검색·관리 화면은 �
     "/login",
     "/not-a-post",
     "/category/not-a-category",
-    "/posts?cursor=missing",
-    "/posts?cursor=post-1",
-    "/category/development?cursor=missing",
+    "/posts?page=missing",
+    "/posts?page=2",
+    "/category/development?page=missing",
     "/category/essay/series/not-a-series",
   ]) {
     await page.goto(path);
@@ -127,10 +127,10 @@ test("네이버 봇은 JavaScript 없이 head 메타데이터와 글·내부 링
     await expect(
       page.locator('a[href="/category/development"]').first(),
     ).toHaveAttribute("href", "/category/development");
-    await page.goto(`${baseURL}/posts?cursor=post-3&sort=latest`);
+    await page.goto(`${baseURL}/posts?page=1&sort=latest`);
     await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
       "href",
-      /\/posts\?cursor=post-3$/,
+      /\/posts$/,
     );
     await expect(page.locator('a[href="/post-2"]').first()).toHaveAttribute(
       "href",
@@ -139,8 +139,8 @@ test("네이버 봇은 JavaScript 없이 head 메타데이터와 글·내부 링
     for (const path of [
       "/not-a-post",
       "/category/not-a-category",
-      "/posts?cursor=missing",
-      "/category/development?cursor=post-1",
+      "/posts?page=missing",
+      "/category/development?page=2",
     ]) {
       await page.goto(`${baseURL}${path}`);
       await expect(

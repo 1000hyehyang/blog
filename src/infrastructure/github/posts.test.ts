@@ -493,7 +493,7 @@ describe("Markdown store", () => {
     expect(featured.post.publishedAt).toBe(published.post.publishedAt);
     expect(featured.post.lastEditedAt).toBe(edited.post.lastEditedAt);
   });
-  it("does not repeat the first page for missing, filtered or exhausted cursors", async () => {
+  it("does not repeat the first page for invalid or out-of-range pages", async () => {
     githubStore([
       sample,
       {
@@ -504,16 +504,15 @@ describe("Markdown store", () => {
       },
       { ...sample, id: "private", slug: "private", published: false },
     ]);
-    for (const after of ["missing", "private", "b"]) {
-      expect(await getPosts({ category: "art", after })).toMatchObject({
+    for (const page of [0, -1, 2, 99, Number.NaN]) {
+      expect(await getPosts({ category: "art", page })).toMatchObject({
         posts: [],
-        pageInfo: { hasNextPage: false, endCursor: null },
+        page: 0,
+        totalPages: 1,
       });
     }
-    expect((await getPosts({ after: "b" })).posts).toEqual([]);
-    expect((await searchPosts("title", { after: "missing" })).posts).toEqual(
-      [],
-    );
+    expect((await getPosts({ page: 2 })).posts).toEqual([]);
+    expect((await searchPosts("title", { page: 2 })).posts).toEqual([]);
   });
   it("publishes with the draft ID, keeps existing IDs immutable and rejects duplicate or invalid new IDs", async () => {
     const id = "b4300eb9-7058-4f2b-82e0-857745ccc2a9";
@@ -549,9 +548,10 @@ describe("Markdown store", () => {
     const first = await getPosts({ first: 2, sort: "oldest" });
     const second = await getPosts({
       first: 2,
-      after: first.pageInfo.endCursor!,
+      page: 2,
       sort: "oldest",
     });
+    expect(first.totalPages).toBe(4);
     expect(
       new Set([...first.posts, ...second.posts].map((post) => post.slug)).size,
     ).toBe(4);
@@ -654,8 +654,9 @@ describe("indexed reads and immediate writes", () => {
     const second = await getPosts({
       category: "essay",
       series: "life-updates",
-      after: first.pageInfo.endCursor!,
+      page: 2,
     });
+    expect(first.totalPages).toBe(2);
     expect(second.posts).toHaveLength(1);
     expect(
       new Set([...first.posts, ...second.posts].map((post) => post.id)).size,
@@ -689,7 +690,7 @@ describe("indexed reads and immediate writes", () => {
       series: "life-updates",
       sort: "oldest",
       first: 1,
-      after: first.pageInfo.endCursor!,
+      page: 2,
     });
     expect(second.posts.map(({ slug }) => slug)).toEqual(["newer"]);
   });
@@ -730,7 +731,7 @@ describe("indexed reads and immediate writes", () => {
     expect(page.posts.every((post) => !("body" in post))).toBe(true);
     const second = await getPosts({
       category: "art",
-      after: page.pageInfo.endCursor!,
+      page: 2,
     });
     expect(
       new Set([...page.posts, ...second.posts].map(({ slug }) => slug)).size,
@@ -794,7 +795,7 @@ describe("indexed reads and immediate writes", () => {
     expect(first.totalCount).toBe(25);
     expect(first.posts).toHaveLength(12);
     const second = await searchPosts("본문끝 검색어", {
-      after: first.pageInfo.endCursor!,
+      page: 2,
     });
     expect(
       new Set([...first.posts, ...second.posts].map(({ slug }) => slug)).size,

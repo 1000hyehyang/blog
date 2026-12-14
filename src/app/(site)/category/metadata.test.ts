@@ -6,10 +6,15 @@ import { generateMetadata as categoryMetadata } from "./[category]/page";
 import { generateMetadata as seriesMetadata } from "./[category]/series/[series]/page";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/infrastructure/github/posts", () => ({
-  getAllPosts: vi.fn(),
-  getPosts: vi.fn(),
-}));
+vi.mock("@/infrastructure/github/posts", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/infrastructure/github/posts")>();
+  return {
+    ...actual,
+    getAllPosts: vi.fn(),
+    getPosts: vi.fn(),
+  };
+});
 afterEach(() => vi.clearAllMocks());
 
 it("switches empty categories and series back to indexable when a public post appears", async () => {

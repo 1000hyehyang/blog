@@ -34,7 +34,7 @@ test("discussion API masks bodies, enforces ownership, depth and post scope and 
   expect((await tooLong.json()).message).toContain("닉네임은 1~10자");
   expect(
     (
-      await send({ ...create, avatar: { ...defaultAvatar, hair: "hair-26" } })
+      await send({ ...create, avatar: { ...defaultAvatar, hair: "hair-999" } })
     ).status(),
   ).toBe(400);
   expect((await send(create, "/api/posts/absent/discussion")).status()).toBe(

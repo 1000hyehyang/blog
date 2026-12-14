@@ -2,6 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Pagination } from "@/components/ui/pagination";
 import type {
   Comment,
   CommentAccess,
@@ -140,7 +141,7 @@ export function PostDiscussion({ postId }: { postId: string }) {
         >
           Comments.
           {data && (
-            <span className="ml-2 text-base font-medium text-secondary">
+            <span className="ml-2 text-lg font-medium text-secondary sm:text-xl">
               {data.count}
             </span>
           )}
@@ -175,7 +176,7 @@ export function PostDiscussion({ postId }: { postId: string }) {
         )}
       </div>
       {data && error && (
-        <p role="alert" className="mb-3 text-sm text-secondary">
+        <p role="alert" className={styles.error}>
           {error}
         </p>
       )}
@@ -205,23 +206,14 @@ export function PostDiscussion({ postId }: { postId: string }) {
             ))}
           </ol>
           {(data.pages > 1 || page > 1) && (
-            <nav className={styles.pager} aria-label="댓글 페이지">
-              <button
-                disabled={busy || page === 1}
-                onClick={() => navigate(page - 1)}
-              >
-                이전
-              </button>
-              <span>
-                {page} / {data.pages}
-              </span>
-              <button
-                disabled={busy || page >= data.pages}
-                onClick={() => navigate(page + 1)}
-              >
-                다음
-              </button>
-            </nav>
+            <Pagination
+              totalPages={data.pages}
+              page={page}
+              disabled={busy}
+              onPageChange={navigate}
+              aria-label="댓글 페이지"
+              className="mt-7"
+            />
           )}
         </>
       )}
