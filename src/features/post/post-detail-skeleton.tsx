@@ -1,4 +1,5 @@
 import type { PostSummary } from "@/domain/post";
+import { DiscussionSectionSkeleton } from "@/features/discussion/discussion-skeleton";
 import { PostFooter } from "./post-footer";
 import { PostHeroSkeleton } from "./post-hero";
 
@@ -43,10 +44,7 @@ export function PostDetailSkeleton({ post }: { post: PostSummary }) {
             <PostFooter post={post} loading />
           </div>
 
-          <section className="mt-10 border-t pt-12">
-            <div className="h-[1lh] w-28 rounded bg-muted text-xl sm:text-2xl" />
-            <div className="mt-6 h-48 rounded-[var(--radius-md)] bg-muted" />
-          </section>
+          <DiscussionSectionSkeleton />
 
           <section className="mt-12 border-t pt-8 sm:mt-16 sm:pt-12">
             <div className="h-6 w-24 rounded bg-muted" />

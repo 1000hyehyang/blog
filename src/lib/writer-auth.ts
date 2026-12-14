@@ -92,26 +92,29 @@ export async function isWriter() {
   return verifyWriterSession((await cookies()).get(SESSION_COOKIE)?.value);
 }
 
-const attempts = new Map<string, { count: number; resetAt: number }>();
-export function allowLoginAttempt(request: Request, now = Date.now()) {
-  const trustedProxy =
-    process.env.VERCEL === "1" || process.env.WRITE_TRUST_PROXY === "1";
-  const address = trustedProxy
-    ? request.headers.get("x-forwarded-for")?.trim()
-    : "127.0.0.1";
-  if (!address || address.includes("%") || !isIP(address)) return false;
-  const key = address.includes(":")
-    ? new URL(`http://[${address}]`).hostname
-    : address;
-  let attempt = attempts.get(key);
-  if (!attempt || now >= attempt.resetAt) {
-    if (attempts.size >= 10_000) {
-      for (const [ip, value] of attempts)
-        if (now >= value.resetAt) attempts.delete(ip);
-      if (!attempts.has(key) && attempts.size >= 10_000) return false;
+export function createRateLimiter(limit: number) {
+  const attempts = new Map<string, { count: number; resetAt: number }>();
+  return function allowAttempt(request: Request, now = Date.now()) {
+    const trustedProxy =
+      process.env.VERCEL === "1" || process.env.WRITE_TRUST_PROXY === "1";
+    const address = trustedProxy
+      ? request.headers.get("x-forwarded-for")?.trim()
+      : "127.0.0.1";
+    if (!address || address.includes("%") || !isIP(address)) return false;
+    const key = address.includes(":")
+      ? new URL(`http://[${address}]`).hostname
+      : address;
+    let attempt = attempts.get(key);
+    if (!attempt || now >= attempt.resetAt) {
+      if (attempts.size >= 10_000) {
+        for (const [ip, value] of attempts)
+          if (now >= value.resetAt) attempts.delete(ip);
+        if (!attempts.has(key) && attempts.size >= 10_000) return false;
+      }
+      attempt = { count: 0, resetAt: now + 60_000 };
+      attempts.set(key, attempt);
     }
-    attempt = { count: 0, resetAt: now + 60_000 };
-    attempts.set(key, attempt);
-  }
-  return ++attempt.count <= 5;
+    return ++attempt.count <= limit;
+  };
 }
+export const allowLoginAttempt = createRateLimiter(5);

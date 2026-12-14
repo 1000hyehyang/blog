@@ -14,7 +14,7 @@ import {
   toPostPreview,
 } from "@/features/post/post-queries";
 import { getAllPosts } from "@/infrastructure/github/posts";
-import { withCommentCounts } from "@/infrastructure/github/comment-counts";
+import { withCommentCounts } from "@/infrastructure/postgres/comment-counts";
 import { routes } from "@/lib/routes";
 import { buildWebsiteJsonLd, serializeJsonLd } from "@/lib/seo";
 

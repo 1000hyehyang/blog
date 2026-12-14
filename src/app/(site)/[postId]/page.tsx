@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { GiscusComments } from "@/components/giscus-comments";
+import { PostDiscussion } from "@/features/discussion/post-discussion";
 import { MarkdownContent } from "@/components/markdown";
 import { siteConfig } from "@/config/site";
 import { PostDetailReveal } from "@/features/post/post-detail-reveal";
@@ -126,21 +126,7 @@ async function PostDetail({ postId }: { postId: string }) {
               <PostFooter post={post} />
             </div>
 
-            <section
-              data-reveal="scroll"
-              className="mt-10 border-t pt-12"
-              aria-labelledby="comments-title"
-            >
-              <h2
-                id="comments-title"
-                className="text-xl font-semibold tracking-tight sm:text-2xl"
-              >
-                Comments.
-              </h2>
-              <div className="mt-6">
-                <GiscusComments postId={post.id} />
-              </div>
-            </section>
+            <PostDiscussion key={post.id} postId={post.id} />
 
             <RelatedPosts
               posts={relatedPosts}

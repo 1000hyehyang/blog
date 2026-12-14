@@ -1,0 +1,171 @@
+import { LockKeyhole, LockKeyholeOpen } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { defaultAvatar } from "@/domain/avatar";
+import {
+  COMMENT_BODY_MAX_LENGTH,
+  NICKNAME_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "@/domain/comment-limits";
+import type { CommentAccess, DiscussionAction } from "@/domain/discussion";
+import { siteConfig } from "@/config/site";
+import styles from "./discussion.module.css";
+import { AvatarButton } from "./avatar";
+
+const formLabel = {
+  create: "댓글 작성",
+  reply: "답글 등록",
+  edit: "댓글 수정",
+};
+export type Controls = {
+  admin: boolean;
+  busy: boolean;
+  submit: (action: DiscussionAction) => Promise<CommentAccess | undefined>;
+};
+
+type FormProps = Controls &
+  (
+    | { mode: "create" }
+    | { mode: "reply"; id: string; close: () => void }
+    | {
+        mode: "edit";
+        id: string;
+        access: CommentAccess;
+        reauthorize: (button: HTMLElement) => void;
+        close: () => void;
+      }
+  );
+
+export function CommentForm(props: FormProps) {
+  const { mode, admin, busy, submit } = props;
+  const [avatar, setAvatar] = useState(defaultAvatar);
+  const [secret, setSecret] = useState(mode === "edit" && props.access.secret);
+  const [body, setBody] = useState(mode === "edit" ? props.access.body : "");
+  const [error, setError] = useState("");
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    setError("");
+    if (!body.trim()) return setError("내용을 입력해 주세요.");
+    try {
+      if (mode === "edit") {
+        const { editToken } = props.access;
+        if (editToken.expiresAt <= Date.now()) {
+          props.reauthorize(form);
+          return;
+        }
+        await submit({ action: "edit", id: props.id, editToken, secret, body });
+      } else {
+        const data = new FormData(form);
+        const password = String(data.get("password"));
+        if (password.trim().length < PASSWORD_MIN_LENGTH)
+          return setError(
+            `비밀번호는 앞뒤 공백을 제외하고 ${PASSWORD_MIN_LENGTH}자 이상 입력해 주세요.`,
+          );
+        const nickname = String(data.get("nickname")).trim();
+        if (!nickname) return setError("닉네임을 입력해 주세요.");
+        await submit({
+          action: "create",
+          nickname,
+          password,
+          secret,
+          body,
+          avatar,
+          parentId: mode === "reply" ? props.id : null,
+        });
+      }
+      if (props.mode === "create") {
+        setBody("");
+        setSecret(false);
+        form.reset();
+      } else props.close();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "요청에 실패했습니다.");
+    }
+  }
+
+  return (
+    <form
+      aria-label={formLabel[mode]}
+      onSubmit={send}
+      className={mode === "edit" ? styles.editForm : styles.form}
+    >
+      <fieldset disabled={busy} className="min-w-0">
+        {mode !== "edit" && (
+          <div className={styles.identity}>
+            <AvatarButton avatar={avatar} onChange={setAvatar} />
+            <input
+              name="nickname"
+              aria-label="닉네임"
+              placeholder={`닉네임 (최대 ${NICKNAME_MAX_LENGTH}자)`}
+              maxLength={NICKNAME_MAX_LENGTH}
+              autoComplete="nickname"
+              defaultValue={admin ? siteConfig.author.nickname : ""}
+              required
+            />
+            <input
+              type="password"
+              name="password"
+              aria-label="비밀번호"
+              placeholder={`비밀번호 (${PASSWORD_MIN_LENGTH}자 이상)`}
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_LENGTH}
+              autoComplete="new-password"
+              required
+            />
+          </div>
+        )}
+        <div className={styles.bodyField}>
+          <textarea
+            autoFocus={mode === "edit"}
+            name="body"
+            aria-label={mode === "reply" ? "답글 내용" : "댓글 내용"}
+            placeholder={
+              mode === "reply" ? "답글을 남겨 주세요." : "댓글을 남겨 주세요."
+            }
+            maxLength={COMMENT_BODY_MAX_LENGTH}
+            required
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+          />
+          <span className="self-end pr-5 text-xs text-secondary tabular-nums">
+            {body.length} / {COMMENT_BODY_MAX_LENGTH.toLocaleString("en-US")}
+          </span>
+        </div>
+        <div className={styles.formFooter}>
+          <button
+            type="button"
+            className={styles.secretToggle}
+            aria-pressed={secret}
+            onClick={() => setSecret((value) => !value)}
+          >
+            {secret ? (
+              <LockKeyhole aria-hidden size={16} strokeWidth={2.5} />
+            ) : (
+              <LockKeyholeOpen aria-hidden size={16} />
+            )}
+            비밀댓글
+          </button>
+          <div className={styles.formButtons}>
+            {props.mode !== "create" && (
+              <button
+                type="button"
+                className={styles.cancel}
+                onClick={props.close}
+              >
+                취소
+              </button>
+            )}
+            <button className={styles.primary}>등록</button>
+          </div>
+        </div>
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
+      </fieldset>
+    </form>
+  );
+}

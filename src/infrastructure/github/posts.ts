@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cacheLife, cacheTag } from "next/cache";
-import { withCommentCounts } from "./comment-counts";
+import { withCommentCounts } from "@/infrastructure/postgres/comment-counts";
 import { getCategoryNavigation } from "@/config/site";
 import { parsePostFile } from "@/lib/content/post-file";
 import type { Post } from "@/domain/post";
@@ -106,6 +106,22 @@ export async function getAllPosts(
 }
 export async function getPostSummary(postId: string) {
   return (await catalogById()).get(postId)?.post ?? null;
+}
+// Access checks must read the current manifest, even while a page is cached.
+// Catalog chunks are immutable and addressed by their content hash.
+export async function isPostPublic(postId: string) {
+  if (!usesGitHubStorage())
+    return (await readLocalPosts()).some(
+      ({ post }) => post.id === postId && post.published,
+    );
+  const manifest = await readManifest();
+  if (!manifest) return false;
+  const chunks = await batches(manifest.catalog, ({ sha }) =>
+    publicCatalogChunk(sha),
+  );
+  return chunks.some((entries) =>
+    entries.some(({ post }) => post.id === postId),
+  );
 }
 export const getPostContent = cache(async (postId: string) => {
   const entry = (await catalogById()).get(postId);

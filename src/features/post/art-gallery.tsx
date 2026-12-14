@@ -51,7 +51,7 @@ export function ArtGallery({ posts, eagerImageSource }: ArtGalleryProps) {
                     </span>
                     <span className="flex items-center gap-1">
                       <Heart aria-hidden size={11} />
-                      <span className="sr-only">반응</span>
+                      <span className="sr-only">좋아요</span>
                       {post.reactionsCount}
                     </span>
                   </div>

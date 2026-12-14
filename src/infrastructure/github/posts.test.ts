@@ -41,12 +41,13 @@ import {
   getPostContent,
   getRecentPostContents,
   getPostSummary,
+  isPostPublic,
   getPosts,
   searchPosts,
 } from "./posts";
 import { invalidatePosts } from "@/lib/writer-api";
 import { cacheTag, revalidateTag } from "next/cache";
-import { withCommentCounts } from "./comment-counts";
+import { withCommentCounts } from "@/infrastructure/postgres/comment-counts";
 import * as site from "@/config/site";
 
 vi.mock("server-only", () => ({}));
@@ -60,7 +61,7 @@ vi.mock("next/cache", () => ({
   revalidateTag: vi.fn(),
   revalidatePath: vi.fn(),
 }));
-vi.mock("./comment-counts", () => ({
+vi.mock("@/infrastructure/postgres/comment-counts", () => ({
   withCommentCounts: vi.fn((posts: unknown) => posts),
 }));
 const sample: StoredPost = {
@@ -407,6 +408,16 @@ describe("bounded post publication", () => {
 });
 
 describe("Markdown store", () => {
+  it("checks the current public catalog for discussion access after unpublishing, republishing and deletion", async () => {
+    githubStore([sample]);
+    expect(await isPostPublic(sample.id)).toBe(true);
+    githubStore([{ ...sample, published: false }]);
+    expect(await isPostPublic(sample.id)).toBe(false);
+    githubStore([sample]);
+    expect(await isPostPublic(sample.id)).toBe(true);
+    await deletePost(sample.slug, blobSha(serializePostFile(sample)));
+    expect(await isPostPublic(sample.id)).toBe(false);
+  });
   it("saves, searches across index boundaries, rereads and edits a maximum-size post", async () => {
     const { files } = githubStore([]);
     const body = "x".repeat(POST_BODY_MAX_BYTES - 30) + "끝 검색어 😀";

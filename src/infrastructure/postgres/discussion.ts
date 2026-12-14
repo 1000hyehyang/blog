@@ -1,0 +1,193 @@
+import "server-only";
+import type { Discussion, DiscussionAction } from "@/domain/discussion";
+import {
+  checkPassword,
+  hashPassword,
+  issueEditToken,
+  verifyEditToken,
+} from "@/lib/comment-password";
+import { database } from "./db";
+
+export class DiscussionError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+const pageSize = 20;
+
+export async function getDiscussion(
+  postId: string,
+  visitor: Buffer,
+  admin: boolean,
+  page: number,
+) {
+  // Select only public fields. A locked body never leaves PostgreSQL.
+  const result = await database().query<Discussion>(
+    `
+    WITH totals AS (
+      SELECT count(*) FILTER (WHERE deleted_at IS NULL)::int AS count,
+        ceil(count(*) FILTER (WHERE parent_id IS NULL)::numeric / $4::bigint)::int AS pages
+      FROM post_comments WHERE post_id=$1
+    ), pagination AS (
+      SELECT count,pages,least($5::int,greatest(1,pages)) AS page FROM totals
+    ), roots AS (
+      SELECT id,created_at FROM post_comments
+      WHERE post_id=$1 AND parent_id IS NULL
+      ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET (SELECT (page-1)*$4 FROM pagination)
+    ), thread AS (
+      SELECT c.id,c.parent_id AS "parentId",c.nickname,c.avatar,c.is_admin AS admin,
+        c.is_secret AS secret,c.deleted_at IS NOT NULL AS deleted,
+        CASE WHEN NOT c.is_secret OR $3 THEN c.body END AS body,
+        c.created_at AS "createdAt",c.updated_at IS NOT NULL AS edited
+      FROM roots r JOIN post_comments c
+        ON c.post_id=$1 AND (c.id=r.id OR c.parent_id=r.id)
+      ORDER BY r.created_at DESC,r.id DESC,c.parent_id NULLS FIRST,c.created_at,c.id
+    )
+    SELECT $3::boolean AS admin,
+      (SELECT count(*)::int FROM post_likes WHERE post_id=$1) AS likes,
+      EXISTS(SELECT FROM post_likes WHERE post_id=$1 AND visitor_hash=$2) AS liked,
+      count,pages,page,
+      coalesce((SELECT json_agg(thread) FROM thread),'[]') AS comments
+    FROM pagination`,
+    [postId, visitor, admin, pageSize, page],
+  );
+  return result.rows[0];
+}
+
+export async function setLike(postId: string, visitor: Buffer, liked: boolean) {
+  const result = await database().query(
+    liked
+      ? "INSERT INTO post_likes (post_id,visitor_hash) VALUES ($1,$2) ON CONFLICT DO NOTHING"
+      : "DELETE FROM post_likes WHERE post_id=$1 AND visitor_hash=$2",
+    [postId, visitor],
+  );
+  return result.rowCount === 1;
+}
+
+function missing() {
+  return new DiscussionError("댓글이 없거나 이미 삭제되었습니다.", 404);
+}
+
+async function removeComment(
+  postId: string,
+  id: string,
+  parentId: string | null,
+) {
+  const client = await database().connect();
+  try {
+    await client.query("BEGIN");
+    // All insertions/deletions in a thread lock the root first.
+    const root = await client.query(
+      "SELECT id FROM post_comments WHERE post_id=$1 AND id=$2 FOR UPDATE",
+      [postId, parentId ?? id],
+    );
+    if (!root.rowCount) throw missing();
+    if (parentId) {
+      const removed = await client.query(
+        "DELETE FROM post_comments WHERE post_id=$1 AND id=$2 AND parent_id=$3",
+        [postId, id, parentId],
+      );
+      if (!removed.rowCount) throw missing();
+    } else {
+      const removed = await client.query(
+        `
+        UPDATE post_comments SET deleted_at=now(),nickname=NULL,avatar=NULL,body=NULL,
+          password_hash=NULL,is_admin=false,is_secret=false,updated_at=NULL
+        WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL`,
+        [postId, id],
+      );
+      if (!removed.rowCount) throw missing();
+    }
+    await client.query(
+      `DELETE FROM post_comments WHERE post_id=$1 AND id=$2 AND deleted_at IS NOT NULL
+      AND NOT EXISTS (SELECT FROM post_comments WHERE post_id=$1 AND parent_id=$2)`,
+      [postId, parentId ?? id],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function changeComment(
+  postId: string,
+  action: Exclude<DiscussionAction, { action: "like" }>,
+  admin: boolean,
+) {
+  const db = database();
+  if (action.action === "create") {
+    const hash = await hashPassword(action.password);
+    const result = await db.query(
+      `
+      INSERT INTO post_comments(post_id,parent_id,nickname,password_hash,avatar,body,is_secret,is_admin)
+      SELECT $1,$2,$3,$4,$5,$6,$7,$8
+      WHERE $2::uuid IS NULL OR EXISTS (
+        SELECT FROM post_comments WHERE post_id=$1 AND id=$2 AND parent_id IS NULL
+          AND deleted_at IS NULL FOR UPDATE
+      )`,
+      [
+        postId,
+        action.parentId,
+        action.nickname,
+        hash,
+        action.avatar,
+        action.body,
+        action.secret,
+        admin,
+      ],
+    );
+    if (!result.rowCount)
+      throw new DiscussionError("답글을 달 수 있는 원본 댓글이 없습니다.", 404);
+    return;
+  }
+  const params = [postId, action.id];
+  const {
+    rows: [comment],
+  } = await db.query<{
+    parent_id: string | null;
+    password_hash: string;
+    is_admin: boolean;
+  }>(
+    "SELECT parent_id,password_hash,is_admin FROM post_comments WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL",
+    params,
+  );
+  if (!comment) throw missing();
+  if (action.action === "edit" && action.editToken) {
+    if (!verifyEditToken(action.id, comment.password_hash, action.editToken))
+      throw new DiscussionError("비밀번호를 다시 확인해 주세요.", 403);
+  } else if (!(admin && action.action === "delete")) {
+    if (
+      !action.password ||
+      !(await checkPassword(action.password, comment.password_hash))
+    )
+      throw new DiscussionError("비밀번호가 일치하지 않습니다.", 403);
+  }
+  if (action.action === "delete") {
+    await removeComment(postId, action.id, comment.parent_id);
+  } else if (action.action === "edit") {
+    if (comment.is_admin && !admin)
+      throw new DiscussionError("관리자 로그인이 필요합니다.", 403);
+    const result = await db.query(
+      "UPDATE post_comments SET body=$3,is_secret=$4,updated_at=now() WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL",
+      [...params, action.body, action.secret],
+    );
+    if (!result.rowCount) throw missing();
+  } else {
+    const result = await db.query<{ body: string; secret: boolean }>(
+      "SELECT body,is_secret AS secret FROM post_comments WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL",
+      params,
+    );
+    if (!result.rowCount) throw missing();
+    return {
+      ...result.rows[0],
+      editToken: issueEditToken(action.id, comment.password_hash),
+    };
+  }
+}
