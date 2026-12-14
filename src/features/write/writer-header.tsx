@@ -7,7 +7,7 @@ import { Home, LogOut, UserRound } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { routes } from "@/lib/routes";
 import styles from "./writer.module.css";
-import { IconButton } from "./icon-button";
+import { IconButton, IconLink } from "./icon-button";
 
 export function WriterHeader({
   children,
@@ -45,14 +45,13 @@ export function WriterHeader({
           <UserRound size={16} aria-hidden="true" />
           {siteConfig.author.name}
         </span>
-        <Link
+        <IconLink
           href={routes.home}
+          label="블로그 홈"
           className={styles.homeLink}
-          aria-label="블로그 홈"
-          title="블로그 홈"
         >
           <Home size={17} aria-hidden="true" />
-        </Link>
+        </IconLink>
         <IconButton label="로그아웃" disabled={busy} onClick={logout}>
           <LogOut size={17} />
         </IconButton>

@@ -1,6 +1,6 @@
 .discussion {
   --accent: #c2410c;
-  --selection-accent: #fdba74;
+  --selection-accent: var(--scrollbar-thumb-hover);
   --bubble-background: var(--muted);
   --prompt-surface: color-mix(in oklab, var(--muted) 72%, var(--border));
   --prompt-input: var(--background);
@@ -60,7 +60,20 @@
   gap: 12px;
 }
 .identityAdmin {
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 52px auto;
+  justify-content: start;
+}
+.adminNickname {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  width: fit-content;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: 600;
+  user-select: none;
 }
 .adminProfile {
   display: block;
@@ -253,12 +266,19 @@
   align-items: center;
   justify-content: flex-end;
   margin-left: auto;
-  gap: 18px;
+  gap: 8px;
 }
 .cancel {
-  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
   border-radius: var(--radius-md);
+  font-size: 14px;
   font-weight: 500;
+  color: var(--muted-foreground);
+  cursor: pointer;
   transition:
     background-color 150ms,
     color 150ms;
@@ -267,18 +287,14 @@
   background: var(--muted);
   font-weight: 600;
 }
-.secretToggle,
-.cancel {
-  min-height: 40px;
-  font-size: 13px;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
 .secretToggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  cursor: pointer;
   white-space: nowrap;
 }
 .secretToggle[aria-pressed="true"] {
@@ -345,7 +361,7 @@
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.03em;
-  color: var(--accent);
+  color: var(--scrollbar-thumb-hover);
 }
 .bubble {
   width: fit-content;
@@ -604,6 +620,9 @@
     grid-template-columns: 52px minmax(0, 1fr);
     gap: 8px 16px;
   }
+  .identityAdmin {
+    grid-template-columns: 52px auto;
+  }
   .avatarButton {
     grid-row: span 2;
   }
@@ -622,7 +641,8 @@
   .inlineForm .formFooter {
     gap: 4px;
   }
-  .primary {
+  .primary,
+  .cancel {
     padding: 0 12px;
     font-size: 13px;
   }

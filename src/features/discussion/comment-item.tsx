@@ -93,7 +93,7 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
           <div className={styles.meta}>
             <span className={styles.author}>
               <strong>{comment.nickname}</strong>
-              {comment.admin && <span className={styles.badge}>ADMIN</span>}
+              {comment.admin && <span className={styles.badge}>MASTER</span>}
             </span>
             <span className={styles.timestamp}>
               <time

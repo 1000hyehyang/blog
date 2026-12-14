@@ -71,7 +71,9 @@ export function CommentForm(props: FormProps) {
         });
       } else {
         const data = new FormData(form);
-        const nickname = String(data.get("nickname")).trim();
+        const nickname = admin
+          ? siteConfig.author.nickname
+          : String(data.get("nickname")).trim();
         if (!nickname) return setError("닉네임을 입력해 주세요.");
         const password = admin ? undefined : String(data.get("password"));
         if (
@@ -113,38 +115,43 @@ export function CommentForm(props: FormProps) {
             className={`${styles.identity} ${admin ? styles.identityAdmin : ""}`.trim()}
           >
             {admin ? (
-              <span className={styles.adminProfile}>
-                <Image
-                  src="/blog-profile.jpg"
-                  alt=""
-                  width={52}
-                  height={52}
-                  className={styles.adminAvatar}
-                />
-              </span>
+              <>
+                <span className={styles.adminProfile}>
+                  <Image
+                    src="/blog-profile.jpg"
+                    alt=""
+                    width={52}
+                    height={52}
+                    className={styles.adminAvatar}
+                  />
+                </span>
+                <span className={styles.adminNickname}>
+                  {siteConfig.author.nickname}
+                  <span className={styles.badge}>MASTER</span>
+                </span>
+              </>
             ) : (
-              <AvatarButton avatar={avatar} onChange={setAvatar} />
-            )}
-            <input
-              name="nickname"
-              aria-label="닉네임"
-              placeholder={`닉네임 (최대 ${NICKNAME_MAX_LENGTH}자)`}
-              maxLength={NICKNAME_MAX_LENGTH}
-              autoComplete="nickname"
-              defaultValue={admin ? siteConfig.author.nickname : ""}
-              required
-            />
-            {!admin && (
-              <input
-                type="password"
-                name="password"
-                aria-label="비밀번호"
-                placeholder={`비밀번호 (${PASSWORD_MIN_LENGTH}자 이상)`}
-                minLength={PASSWORD_MIN_LENGTH}
-                maxLength={PASSWORD_MAX_LENGTH}
-                autoComplete="new-password"
-                required
-              />
+              <>
+                <AvatarButton avatar={avatar} onChange={setAvatar} />
+                <input
+                  name="nickname"
+                  aria-label="닉네임"
+                  placeholder={`닉네임 (최대 ${NICKNAME_MAX_LENGTH}자)`}
+                  maxLength={NICKNAME_MAX_LENGTH}
+                  autoComplete="nickname"
+                  required
+                />
+                <input
+                  type="password"
+                  name="password"
+                  aria-label="비밀번호"
+                  placeholder={`비밀번호 (${PASSWORD_MIN_LENGTH}자 이상)`}
+                  minLength={PASSWORD_MIN_LENGTH}
+                  maxLength={PASSWORD_MAX_LENGTH}
+                  autoComplete="new-password"
+                  required
+                />
+              </>
             )}
           </div>
         )}
