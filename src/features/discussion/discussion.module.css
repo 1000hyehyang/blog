@@ -1,6 +1,5 @@
 .discussion {
-  --accent: #c2410c;
-  --selection-accent: var(--scrollbar-thumb-hover);
+  --error-color: var(--accent-strong);
   --bubble-background: var(--muted);
   --prompt-surface: color-mix(in oklab, var(--muted) 72%, var(--border));
   --prompt-input: var(--background);
@@ -14,7 +13,7 @@
   font-size: 14px;
 }
 :global(.dark) .discussion {
-  --accent: #fdba74;
+  --error-color: var(--accent);
   --bubble-background: var(--card);
   --prompt-surface: var(--muted);
   --prompt-input: color-mix(in oklab, var(--background) 45%, var(--card));
@@ -46,7 +45,7 @@
 }
 .error {
   margin: 12px 0;
-  color: var(--accent);
+  color: var(--error-color);
   overflow-wrap: anywhere;
 }
 .form {
@@ -66,13 +65,10 @@
 .adminNickname {
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
-  width: fit-content;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: var(--muted);
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 700;
   color: var(--foreground);
-  font-weight: 600;
   user-select: none;
 }
 .adminProfile {
@@ -222,7 +218,7 @@
 .passwordPrompt [role="alert"] {
   padding: 0 4px 2px;
   font-size: 12px;
-  color: var(--accent);
+  color: var(--error-color);
   overflow-wrap: anywhere;
 }
 .editForm {
@@ -361,7 +357,7 @@
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.03em;
-  color: var(--scrollbar-thumb-hover);
+  color: var(--accent);
 }
 .bubble {
   width: fit-content;
@@ -564,8 +560,8 @@
 }
 .choices > button[aria-pressed="true"],
 .styleChoices > button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--selection-accent) 14%, var(--card));
-  box-shadow: inset 0 0 0 3px var(--selection-accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--card));
+  box-shadow: inset 0 0 0 3px var(--accent);
 }
 .paletteSection {
   display: flex;
@@ -602,7 +598,7 @@
 .swatches > button[aria-pressed="true"] {
   box-shadow:
     0 0 0 2px var(--card),
-    0 0 0 4.5px var(--selection-accent);
+    0 0 0 4.5px var(--accent);
 }
 .sheet > .primary {
   min-height: 48px;

@@ -14,7 +14,7 @@ const sparks = Array.from({ length: 8 }, (_, i) => {
 
 function Burst() {
   return (
-    <span className="pointer-events-none absolute inset-0 text-rose-500">
+    <span className="pointer-events-none absolute inset-0 text-like">
       <motion.span
         className="absolute inset-0 rounded-full border-2 border-current"
         initial={{ scale: 0.3, opacity: 0.7 }}
@@ -110,7 +110,7 @@ export function LikeButton({
       disabled={disabled || pending !== null}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={toggle}
-      className="relative inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm tabular-nums text-secondary transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1.5 hover:bg-muted/60 hover:text-foreground aria-pressed:text-rose-500 aria-pressed:hover:text-rose-500"
+      className="relative inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm tabular-nums text-secondary transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1.5 hover:bg-muted/60 hover:text-foreground aria-pressed:text-like aria-pressed:hover:text-like"
     >
       <span aria-hidden className="relative inline-flex size-4">
         {burst && pressed && !reduce && <Burst />}
