@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "@/domain/comment-limits";
 import type { Discussion, DiscussionAction } from "@/domain/discussion";
 import {
   checkPassword,
@@ -123,7 +127,14 @@ export async function changeComment(
 ) {
   const db = database();
   if (action.action === "create") {
-    const hash = await hashPassword(action.password);
+    if (!admin && !action.password)
+      throw new DiscussionError(
+        `비밀번호는 ${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자로 입력해 주세요.`,
+        400,
+      );
+    const hash = action.password
+      ? await hashPassword(action.password)
+      : "admin-only";
     const result = await db.query(
       `
       INSERT INTO post_comments(post_id,parent_id,nickname,password_hash,avatar,body,is_secret,is_admin)
@@ -159,10 +170,14 @@ export async function changeComment(
     params,
   );
   if (!comment) throw missing();
+  const adminOwned = admin && comment.is_admin;
   if (action.action === "edit" && action.editToken) {
     if (!verifyEditToken(action.id, comment.password_hash, action.editToken))
       throw new DiscussionError("비밀번호를 다시 확인해 주세요.", 403);
-  } else if (!(admin && action.action === "delete")) {
+  } else if (
+    !(admin && action.action === "delete") &&
+    !(adminOwned && action.action === "edit")
+  ) {
     if (
       !action.password ||
       !(await checkPassword(action.password, comment.password_hash))

@@ -1,8 +1,9 @@
 import { LockKeyhole, MessageCircle, UserRound } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import type { Comment, CommentAccess } from "@/domain/discussion";
 import { Face } from "./avatar";
-import { CommentForm, type Controls } from "./comment-form";
+import { CommentForm, type Controls, type EditDraft } from "./comment-form";
 import { PasswordPrompt, type Prompt } from "./password-prompt";
 import styles from "./discussion.module.css";
 
@@ -25,7 +26,7 @@ type Props = Controls & { comment: Comment; replyCount?: number; now: number };
 export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
   const [replying, setReplying] = useState(false);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
-  const [editor, setEditor] = useState<CommentAccess | null>(null);
+  const [editor, setEditor] = useState<EditDraft | null>(null);
   const [opened, setOpened] = useState<{
     comment: Comment;
     access: CommentAccess;
@@ -35,7 +36,9 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
   const locked = comment.secret && comment.body === null && !revealed;
 
   function edit(anchor: HTMLElement) {
-    if (revealed && revealed.editToken.expiresAt > Date.now()) {
+    if (controls.admin && comment.admin) {
+      setEditor({ body: comment.body ?? "", secret: comment.secret });
+    } else if (revealed && revealed.editToken.expiresAt > Date.now()) {
       setEditor(revealed);
     } else {
       setPrompt({ action: "edit", anchor });
@@ -71,7 +74,15 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
   return (
     <article className={styles.comment}>
       <div className={styles.portrait}>
-        {comment.avatar ? (
+        {comment.admin ? (
+          <Image
+            src="/blog-profile.jpg"
+            alt=""
+            width={44}
+            height={44}
+            className={styles.adminAvatar}
+          />
+        ) : comment.avatar ? (
           <Face avatar={comment.avatar} />
         ) : (
           <UserRound size={20} />
@@ -146,7 +157,11 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
             {(!comment.admin || controls.admin) && (
               <button
                 disabled={controls.busy}
-                aria-haspopup={revealed ? undefined : "dialog"}
+                aria-haspopup={
+                  revealed || (controls.admin && comment.admin)
+                    ? undefined
+                    : "dialog"
+                }
                 onClick={(event) => edit(event.currentTarget)}
               >
                 수정

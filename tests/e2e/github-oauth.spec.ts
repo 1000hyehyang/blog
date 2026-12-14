@@ -20,6 +20,9 @@ test("OAuth returns to drafts, creates only the owner session and keeps logout e
   expect(cookies.some((cookie) => cookie.name.endsWith("writer-oauth"))).toBe(
     false,
   );
+  await expect(
+    page.getByRole("link", { name: "블로그 홈", exact: true }),
+  ).toHaveAttribute("href", "/");
   await page.getByRole("link", { name: "글쓰기", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "본문 편집기" }),

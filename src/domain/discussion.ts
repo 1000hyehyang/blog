@@ -50,7 +50,7 @@ export const actionSchema = z.discriminatedUnion("action", [
       .refine((value) => !/[\r\n\0]/.test(value)),
     parentId: z.uuid().nullable(),
     avatar,
-    password,
+    password: password.optional(),
     ...content,
   }),
   z
@@ -61,9 +61,7 @@ export const actionSchema = z.discriminatedUnion("action", [
       password: password.optional(),
       editToken: editToken.optional(),
     })
-    .refine(
-      ({ password, editToken }) => Boolean(password) !== Boolean(editToken),
-    ),
+    .refine(({ password, editToken }) => !(password && editToken)),
   z.strictObject({
     action: z.literal("delete"),
     id: z.uuid(),

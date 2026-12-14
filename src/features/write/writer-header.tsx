@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { LogOut, UserRound } from "lucide-react";
+import { Home, LogOut, UserRound } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { routes } from "@/lib/routes";
 import styles from "./writer.module.css";
 import { IconButton } from "./icon-button";
 
@@ -44,6 +45,14 @@ export function WriterHeader({
           <UserRound size={16} aria-hidden="true" />
           {siteConfig.author.name}
         </span>
+        <Link
+          href={routes.home}
+          className={styles.homeLink}
+          aria-label="블로그 홈"
+          title="블로그 홈"
+        >
+          <Home size={17} aria-hidden="true" />
+        </Link>
         <IconButton label="로그아웃" disabled={busy} onClick={logout}>
           <LogOut size={17} />
         </IconButton>

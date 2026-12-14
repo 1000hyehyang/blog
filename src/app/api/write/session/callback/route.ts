@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
   if (authenticated && flow) {
     // A same-site navigation makes the existing Strict session cookie available after OAuth.
     response = new NextResponse(
-      `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${flow.next}"><title>로그인 완료</title></head><body><a href="${flow.next}">계속</a></body></html>`,
+      `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta http-equiv="refresh" content="0;url=${flow.next}"><title>로그인 완료</title></head><body></body></html>`,
       {
         headers: {
           ...headers,

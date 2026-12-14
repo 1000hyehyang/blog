@@ -1,4 +1,5 @@
 import { LockKeyhole, LockKeyholeOpen } from "lucide-react";
+import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { defaultAvatar } from "@/domain/avatar";
 import {
@@ -23,6 +24,12 @@ export type Controls = {
   submit: (action: DiscussionAction) => Promise<CommentAccess | undefined>;
 };
 
+export type EditDraft = {
+  body: string;
+  secret: boolean;
+  editToken?: CommentAccess["editToken"];
+};
+
 type FormProps = Controls &
   (
     | { mode: "create" }
@@ -30,7 +37,7 @@ type FormProps = Controls &
     | {
         mode: "edit";
         id: string;
-        access: CommentAccess;
+        access: EditDraft;
         reauthorize: (button: HTMLElement) => void;
         close: () => void;
       }
@@ -51,24 +58,33 @@ export function CommentForm(props: FormProps) {
     try {
       if (mode === "edit") {
         const { editToken } = props.access;
-        if (editToken.expiresAt <= Date.now()) {
+        if (editToken && editToken.expiresAt <= Date.now()) {
           props.reauthorize(form);
           return;
         }
-        await submit({ action: "edit", id: props.id, editToken, secret, body });
+        await submit({
+          action: "edit",
+          id: props.id,
+          ...(editToken && { editToken }),
+          secret,
+          body,
+        });
       } else {
         const data = new FormData(form);
-        const password = String(data.get("password"));
-        if (password.trim().length < PASSWORD_MIN_LENGTH)
+        const nickname = String(data.get("nickname")).trim();
+        if (!nickname) return setError("닉네임을 입력해 주세요.");
+        const password = admin ? undefined : String(data.get("password"));
+        if (
+          !admin &&
+          (!password || password.trim().length < PASSWORD_MIN_LENGTH)
+        )
           return setError(
             `비밀번호는 앞뒤 공백을 제외하고 ${PASSWORD_MIN_LENGTH}자 이상 입력해 주세요.`,
           );
-        const nickname = String(data.get("nickname")).trim();
-        if (!nickname) return setError("닉네임을 입력해 주세요.");
         await submit({
           action: "create",
           nickname,
-          password,
+          ...(password !== undefined && { password }),
           secret,
           body,
           avatar,
@@ -93,8 +109,22 @@ export function CommentForm(props: FormProps) {
     >
       <fieldset disabled={busy} className="min-w-0">
         {mode !== "edit" && (
-          <div className={styles.identity}>
-            <AvatarButton avatar={avatar} onChange={setAvatar} />
+          <div
+            className={`${styles.identity} ${admin ? styles.identityAdmin : ""}`.trim()}
+          >
+            {admin ? (
+              <span className={styles.adminProfile}>
+                <Image
+                  src="/blog-profile.jpg"
+                  alt=""
+                  width={52}
+                  height={52}
+                  className={styles.adminAvatar}
+                />
+              </span>
+            ) : (
+              <AvatarButton avatar={avatar} onChange={setAvatar} />
+            )}
             <input
               name="nickname"
               aria-label="닉네임"
@@ -104,16 +134,18 @@ export function CommentForm(props: FormProps) {
               defaultValue={admin ? siteConfig.author.nickname : ""}
               required
             />
-            <input
-              type="password"
-              name="password"
-              aria-label="비밀번호"
-              placeholder={`비밀번호 (${PASSWORD_MIN_LENGTH}자 이상)`}
-              minLength={PASSWORD_MIN_LENGTH}
-              maxLength={PASSWORD_MAX_LENGTH}
-              autoComplete="new-password"
-              required
-            />
+            {!admin && (
+              <input
+                type="password"
+                name="password"
+                aria-label="비밀번호"
+                placeholder={`비밀번호 (${PASSWORD_MIN_LENGTH}자 이상)`}
+                minLength={PASSWORD_MIN_LENGTH}
+                maxLength={PASSWORD_MAX_LENGTH}
+                autoComplete="new-password"
+                required
+              />
+            )}
           </div>
         )}
         <div className={styles.bodyField}>

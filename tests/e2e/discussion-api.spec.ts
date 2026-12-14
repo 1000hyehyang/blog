@@ -29,6 +29,7 @@ test("discussion API masks bodies, enforces ownership, depth and post scope and 
     secret: true,
   };
   expect((await send({ ...create, admin: true })).status()).toBe(400);
+  expect((await send({ ...create, password: undefined })).status()).toBe(400);
   const tooLong = await send({ ...create, nickname: create.nickname + "님" });
   expect(tooLong.status()).toBe(400);
   expect((await tooLong.json()).message).toContain("닉네임은 1~10자");
@@ -130,10 +131,35 @@ test("discussion API masks bodies, enforces ownership, depth and post scope and 
   expect(list.comments[0].body).toBe("changed");
   const posted = await admin.post(url, {
     headers: adminHeaders,
-    data: { ...reply, nickname: "owner" },
+    data: { ...reply, nickname: "owner", password: undefined },
   });
+  expect(posted.status(), await posted.text()).toBe(200);
   const owner = (await posted.json()).comments[2];
   expect(owner.admin).toBe(true);
+  const adminEdited = await admin.post(url, {
+    headers: adminHeaders,
+    data: {
+      action: "edit",
+      id: owner.id,
+      body: "owner edited",
+      secret: false,
+    },
+  });
+  expect(adminEdited.status()).toBe(200);
+  expect((await adminEdited.json()).comments[2].body).toBe("owner edited");
+  expect(
+    (
+      await admin.post(url, {
+        headers: adminHeaders,
+        data: {
+          action: "edit",
+          id: child.id,
+          body: "unauthorized",
+          secret: false,
+        },
+      })
+    ).status(),
+  ).toBe(403);
   const deleted = await admin.post(url, {
     headers: adminHeaders,
     data: { action: "delete", id },
@@ -149,6 +175,11 @@ test("discussion API masks bodies, enforces ownership, depth and post scope and 
   expect((await send(reply)).status()).toBe(404);
   const remove = (id: string) => send({ action: "delete", id, password });
   expect((await (await remove(child.id)).json()).comments).toHaveLength(2);
-  expect((await (await remove(owner.id)).json()).comments).toHaveLength(0);
+  expect((await remove(owner.id)).status()).toBe(403);
+  const removeOwner = await admin.post(url, {
+    headers: adminHeaders,
+    data: { action: "delete", id: owner.id },
+  });
+  expect((await removeOwner.json()).comments).toHaveLength(0);
   expect((await send(reveal)).status()).toBe(404);
 });
