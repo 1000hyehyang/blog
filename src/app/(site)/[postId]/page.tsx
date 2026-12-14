@@ -8,8 +8,8 @@ import { MarkdownContent } from "@/components/markdown";
 import { siteConfig } from "@/config/site";
 import { PostDetailReveal } from "@/features/post/post-detail-reveal";
 import { PostDetailSkeleton } from "@/features/post/post-detail-skeleton";
+import { PostFooter } from "@/features/post/post-footer";
 import { PostHero } from "@/features/post/post-hero";
-import { PostTags } from "@/features/post/post-tags";
 import { PostTableOfContents } from "@/features/post/post-table-of-contents";
 import { RelatedPosts } from "@/features/post/related-posts";
 import {
@@ -123,12 +123,12 @@ async function PostDetail({ postId }: { postId: string }) {
               ) : (
                 <p className="text-sm text-tertiary">본문이 없습니다.</p>
               )}
-              <PostTags tags={post.tags} />
+              <PostFooter post={post} />
             </div>
 
             <section
               data-reveal="scroll"
-              className="mt-16 border-t pt-12"
+              className="mt-10 border-t pt-12"
               aria-labelledby="comments-title"
             >
               <h2

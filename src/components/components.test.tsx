@@ -7,12 +7,14 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { siteConfig } from "@/config/site";
 import type { Post } from "@/domain/post";
 import { ArtGallery } from "@/features/post/art-gallery";
 import { ArtworkFrame } from "@/features/post/artwork-frame";
 import { FeaturedPosts } from "@/features/post/featured-posts";
 import { EmptyState } from "@/features/post/empty-state";
 import { PostCard } from "@/features/post/post-card";
+import { PostFooter } from "@/features/post/post-footer";
 import { PostGrid } from "@/features/post/post-grid";
 import { PostHero, PostHeroSkeleton } from "@/features/post/post-hero";
 import { PostTags } from "@/features/post/post-tags";
@@ -117,7 +119,7 @@ describe("ArtGallery", () => {
 
 describe("PostTags", () => {
   it("renders searchable hashtags", () => {
-    const { container } = render(<PostTags tags={["SpringBoot", "Java"]} />);
+    render(<PostTags tags={["SpringBoot", "Java"]} />);
 
     expect(screen.getByRole("link", { name: "#SpringBoot" })).toHaveAttribute(
       "href",
@@ -131,13 +133,53 @@ describe("PostTags", () => {
     expect(screen.getByRole("link", { name: "#SpringBoot" })).toHaveClass(
       "rounded-full",
     );
-    expect(container.querySelector("footer")).not.toHaveClass("border-t");
   });
 
   it("renders nothing when there are no tags", () => {
     const { container } = render(<PostTags tags={[]} />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("PostFooter", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("로딩 중에는 태그와 공유 버튼에 포커스할 수 없다", () => {
+    const { container } = render(<PostFooter post={post} loading />);
+    expect(container.querySelector("footer")).not.toHaveClass("border-t");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("태그가 없으면 공유 버튼만 표시하고 태그 제목용 여백을 두지 않는다", () => {
+    render(<PostFooter post={{ ...post, tags: [] }} />);
+    expect(screen.queryByLabelText("포스트 태그")).not.toBeInTheDocument();
+    const share = screen.getByRole("group", { name: "공유하기" });
+    expect(share.parentElement).not.toHaveClass("md:mt-5");
+  });
+
+  it("카카오 SDK를 한 번만 초기화하고 매번 게시글 주소를 전달한다", () => {
+    vi.stubEnv("NEXT_PUBLIC_KAKAO_JS_KEY", "test-key");
+    const init = vi.fn();
+    const sendScrap = vi.fn();
+    vi.stubGlobal("Kakao", {
+      isInitialized: () => init.mock.calls.length > 0,
+      init,
+      Share: { sendScrap },
+    });
+    render(<PostFooter post={post} />);
+    const button = screen.getByRole("button", { name: /카카오톡/ });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(init).toHaveBeenCalledExactlyOnceWith("test-key");
+    expect(sendScrap).toHaveBeenCalledTimes(2);
+    expect(sendScrap).toHaveBeenCalledWith({
+      requestUrl: `${siteConfig.url}/D_1`,
+    });
   });
 });
 

@@ -1,4 +1,5 @@
 import type { PostSummary } from "@/domain/post";
+import { PostFooter } from "./post-footer";
 import { PostHeroSkeleton } from "./post-hero";
 
 const BODY_LINE_WIDTHS = [
@@ -39,19 +40,10 @@ export function PostDetailSkeleton({ post }: { post: PostSummary }) {
               </p>
             </div>
 
-            <footer className="mt-8 text-sm text-secondary">
-              <div className="section-label">
-                <div className="h-[1lh] w-8 rounded bg-muted" />
-              </div>
-              <div className="mt-3 flex gap-2">
-                <div className="h-7 w-16 rounded-full bg-muted" />
-                <div className="h-7 w-20 rounded-full bg-muted" />
-                <div className="h-7 w-14 rounded-full bg-muted" />
-              </div>
-            </footer>
+            <PostFooter post={post} loading />
           </div>
 
-          <section className="mt-16 border-t pt-12">
+          <section className="mt-10 border-t pt-12">
             <div className="h-[1lh] w-28 rounded bg-muted text-xl sm:text-2xl" />
             <div className="mt-6 h-48 rounded-[var(--radius-md)] bg-muted" />
           </section>
