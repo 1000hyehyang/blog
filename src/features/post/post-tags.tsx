@@ -16,7 +16,7 @@ export function PostTags({ tags, loading = false }: PostTagsProps) {
   return (
     <div
       role="group"
-      className="min-w-0 text-sm text-secondary"
+      className="min-w-0 text-sm text-muted-foreground"
       aria-label="포스트 태그"
     >
       {loading ? (

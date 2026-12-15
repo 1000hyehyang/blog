@@ -22,7 +22,7 @@ export function SearchResults({
         />
       ) : posts.length ? (
         <>
-          <p className="mb-6 text-xs text-secondary">
+          <p className="mb-6 text-xs text-muted-foreground">
             &lsquo;{normalizedQuery}&rsquo; 검색 결과 {totalCount}개
           </p>
           <PostGrid

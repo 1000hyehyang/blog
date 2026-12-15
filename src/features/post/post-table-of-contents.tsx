@@ -166,7 +166,7 @@ export function PostTableOfContents({ headings }: PostTableOfContentsProps) {
                   } ${
                     isActive
                       ? "font-medium text-foreground"
-                      : "text-tertiary hover:text-secondary"
+                      : "text-subtle-foreground hover:text-muted-foreground"
                   }`}
                 >
                   {isActive && (

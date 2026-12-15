@@ -225,7 +225,7 @@ export function Pagination({
               label: "이전 페이지",
               disabled: current === 1,
               className:
-                "text-secondary hover:text-foreground disabled:pointer-events-none disabled:opacity-40",
+                "text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-40",
               children: <ChevronLeft aria-hidden="true" className="size-4" />,
             })}
           </li>
@@ -251,7 +251,7 @@ export function Pagination({
                             ? `${jump}페이지 이전`
                             : `${jump}페이지 다음`,
                           className:
-                            "group text-secondary hover:text-foreground",
+                            "group text-muted-foreground hover:text-foreground",
                           children: (
                             <>
                               <span
@@ -299,7 +299,7 @@ export function Pagination({
                         current: isCurrent,
                         className: isCurrent
                           ? "font-medium text-background"
-                          : "text-secondary hover:bg-foreground/[0.05] hover:text-foreground",
+                          : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
                         children: (
                           <>
                             {isCurrent ? (
@@ -327,7 +327,7 @@ export function Pagination({
               label: "다음 페이지",
               disabled: current === total,
               className:
-                "text-secondary hover:text-foreground disabled:pointer-events-none disabled:opacity-40",
+                "text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-40",
               children: <ChevronRight aria-hidden="true" className="size-4" />,
             })}
           </li>

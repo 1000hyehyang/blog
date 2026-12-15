@@ -141,7 +141,7 @@ export function PostDiscussion({ postId }: { postId: string }) {
         >
           Comments.
           {data && (
-            <span className="ml-2 text-lg font-medium text-secondary sm:text-xl">
+            <span className="ml-2 text-lg font-medium text-muted-foreground sm:text-xl">
               {data.count}
             </span>
           )}
@@ -157,7 +157,7 @@ export function PostDiscussion({ postId }: { postId: string }) {
             type="button"
             aria-label="댓글 다시 불러오기"
             title="댓글 다시 불러오기"
-            className="grid size-10 place-items-center rounded-full text-secondary hover:bg-muted"
+            className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-muted"
             onClick={() => {
               setError("");
               setRetry((value) => value + 1);

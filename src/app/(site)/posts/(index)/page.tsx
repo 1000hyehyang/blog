@@ -74,7 +74,7 @@ export default async function PostsPage({ searchParams }: PostsPageProps) {
       <div className="mb-12 flex items-end justify-between gap-4">
         <div>
           <h1 className="page-title">All Posts</h1>
-          <p className="mt-2 text-sm text-secondary">
+          <p className="mt-2 text-sm text-muted-foreground">
             {result.totalCount}개의 포스트
           </p>
         </div>
@@ -82,7 +82,9 @@ export default async function PostsPage({ searchParams }: PostsPageProps) {
           <Link
             href={`${routes.posts}?sort=latest`}
             className={
-              query.sort !== "oldest" ? "font-semibold" : "text-secondary"
+              query.sort !== "oldest"
+                ? "font-semibold"
+                : "text-muted-foreground"
             }
           >
             최신순
@@ -90,7 +92,9 @@ export default async function PostsPage({ searchParams }: PostsPageProps) {
           <Link
             href={`${routes.posts}?sort=oldest`}
             className={
-              query.sort === "oldest" ? "font-semibold" : "text-secondary"
+              query.sort === "oldest"
+                ? "font-semibold"
+                : "text-muted-foreground"
             }
           >
             오래된순

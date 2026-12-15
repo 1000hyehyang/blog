@@ -45,7 +45,7 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
   const resolvedEagerImageSource = eagerImageSource ?? posts[0]?.coverImage.src;
 
   const navButtonClassName =
-    "absolute top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm transition hover:bg-muted";
+    "absolute top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-card/90 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm transition hover:bg-muted";
 
   return (
     <section aria-labelledby="featured-title">
@@ -54,7 +54,7 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
           Featured
         </h2>
         {hasMultiple && (
-          <span className="text-[10px] tabular-nums text-tertiary">
+          <span className="text-[10px] tabular-nums text-subtle-foreground">
             {String(current + 1).padStart(2, "0")} /{" "}
             {String(posts.length).padStart(2, "0")}
           </span>
@@ -128,7 +128,7 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
                   </Link>
 
                   <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-widest text-tertiary">
+                    <p className="text-[10px] uppercase tracking-widest text-subtle-foreground">
                       {post.category.name}
                     </p>
                     <h3 className="mt-3 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
@@ -139,10 +139,10 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
                         {post.title}
                       </Link>
                     </h3>
-                    <p className="mt-4 line-clamp-3 text-sm leading-7 text-secondary">
+                    <p className="mt-4 line-clamp-3 text-sm leading-7 text-muted-foreground">
                       {post.excerpt}
                     </p>
-                    <div className="mt-5 flex items-center gap-3 text-[10px] text-tertiary">
+                    <div className="mt-5 flex items-center gap-3 text-[10px] text-subtle-foreground">
                       <Image
                         src="/blog-profile.jpg"
                         alt="블로그 프로필"
@@ -150,7 +150,7 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
                         height={20}
                         className="size-5 shrink-0 rounded-full object-cover"
                       />
-                      <span className="text-secondary">
+                      <span className="text-muted-foreground">
                         {siteConfig.author.nickname}
                       </span>
                       <time dateTime={resolvePostPublishedAt(post)}>
@@ -188,7 +188,7 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
                 "h-1.5 rounded-full transition-all",
                 current === index
                   ? "w-5 bg-foreground"
-                  : "w-1.5 bg-border hover:bg-tertiary",
+                  : "w-1.5 bg-border hover:bg-subtle-foreground",
               )}
             />
           ))}

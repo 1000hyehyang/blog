@@ -1,0 +1,110 @@
+:root {
+  /* Brand & semantic accents */
+  --accent: #fdba74;
+  --accent-soft: #fed7aa;
+  --accent-subtle: #fff7ed;
+  --accent-strong: #c2410c;
+  --like: #ef5340;
+  --danger: #c93b2b;
+
+  /* Surfaces, typography & borders */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --subtle-foreground: oklch(0.708 0 0);
+  --prose-foreground: oklch(0.3 0 0);
+  --border: oklch(0.922 0 0);
+  --ring: var(--subtle-foreground);
+
+  /* Code & selection */
+  --code-block-background: #f3f4f6;
+  --code-block-foreground: #1e293b;
+  --code-inline-background: var(--accent-subtle);
+  --code-inline-foreground: var(--accent);
+  --selection-background: var(--accent-soft);
+  --selection-foreground: #1e293b;
+  --ripple-color: #ffedd5;
+
+  /* Typography */
+  --font-family: "Wanted Sans Variable", sans-serif;
+  --font-family-code:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Wanted Sans Variable", monospace;
+
+  /* Layout & spacing */
+  --container-width: 1120px;
+  --content-width: 760px;
+  --spacing-section: clamp(3.5rem, 7vw, 6.5rem);
+  --header-height: 68px;
+  --header-glass-blur: 1rem;
+
+  /* Shape & elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --shadow-md: 0 12px 35px rgb(0 0 0 / 0.08);
+
+  /* Motion */
+  --theme-transition-duration: 0.7s;
+  --theme-transition-easing: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Scrollbar */
+  --scrollbar-size: 6px;
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: var(--accent-soft);
+  --scrollbar-thumb-hover: var(--accent);
+
+  /* Z-index layers */
+  --z-sticky: 40;
+  --z-header: 50;
+  --z-overlay: 60;
+  --z-drawer: 70;
+  --z-popover: 80;
+  --z-tooltip: 100;
+}
+
+.dark {
+  --danger: #f87171;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --subtle-foreground: oklch(0.556 0 0);
+  --prose-foreground: oklch(0.88 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --ring: var(--subtle-foreground);
+  --code-block-background: #18181b;
+  --code-block-foreground: #f4f4f5;
+  --code-inline-background: #2d2a2a;
+  --selection-background: var(--accent);
+  --selection-foreground: #ffffff;
+  --ripple-color: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-strong: var(--accent-strong);
+  --color-like: var(--like);
+  --color-danger: var(--danger);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-family);
+  --font-mono: var(--font-family-code);
+}

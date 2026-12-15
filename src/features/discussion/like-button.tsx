@@ -110,7 +110,7 @@ export function LikeButton({
       disabled={disabled || pending !== null}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={toggle}
-      className="relative inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm tabular-nums text-secondary transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1.5 hover:bg-muted/60 hover:text-foreground aria-pressed:text-like aria-pressed:hover:text-like"
+      className="relative inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm tabular-nums text-muted-foreground transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1.5 hover:bg-muted/60 hover:text-foreground aria-pressed:text-like aria-pressed:hover:text-like"
     >
       <span aria-hidden className="relative inline-flex size-4">
         {burst && pressed && !reduce && <Burst />}

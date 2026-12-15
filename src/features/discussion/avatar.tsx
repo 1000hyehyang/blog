@@ -1,6 +1,7 @@
 import { Dices, Pencil, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { avatarParts, type Avatar, type Part } from "@/domain/avatar";
+import { usePrefersReducedMotion } from "@/lib/react/use-prefers-reduced-motion";
 import styles from "./discussion.module.css";
 
 const labels: Record<Part, string> = {
@@ -197,8 +198,16 @@ function AvatarDialog({
   save: (value: Avatar) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const reduce = usePrefersReducedMotion();
   const [draft, setDraft] = useState(initial);
   const [part, setPart] = useState<Part>("skin");
+  const [closing, setClosing] = useState(false);
+
+  function requestClose() {
+    if (reduce) close();
+    else setClosing(true);
+  }
+
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -214,10 +223,17 @@ function AvatarDialog({
     <dialog
       ref={ref}
       className={styles.dialog}
+      data-closing={closing || undefined}
       aria-label="프로필 꾸미기"
-      onCancel={close}
+      onCancel={(event) => {
+        event.preventDefault();
+        requestClose();
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) close();
+        if (event.target === event.currentTarget) requestClose();
+      }}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && closing) close();
       }}
     >
       <div className={styles.sheet}>
@@ -227,7 +243,7 @@ function AvatarDialog({
             type="button"
             aria-label="닫기"
             className={styles.icon}
-            onClick={close}
+            onClick={requestClose}
           >
             <X size={20} />
           </button>
@@ -296,7 +312,7 @@ function AvatarDialog({
           className={styles.primary}
           onClick={() => {
             save(draft);
-            close();
+            requestClose();
           }}
         >
           적용하기

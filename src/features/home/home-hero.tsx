@@ -29,7 +29,7 @@ export function HomeHero({ title, description }: HomeHeroProps) {
       </h1>
       <p
         data-hero-desc
-        className="mt-3 text-sm text-secondary"
+        className="mt-3 text-sm text-muted-foreground"
         style={{ animationDelay: `${descriptionDelay}ms` }}
       >
         {description}

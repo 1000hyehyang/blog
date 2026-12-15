@@ -119,7 +119,7 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
           <div className={styles.bubble}>
             {comment.secret && (
               <LockKeyhole
-                className="mr-1.5 inline-block align-[-1px] text-secondary"
+                className="mr-1.5 inline-block align-[-1px] text-muted-foreground"
                 aria-label="비밀댓글"
                 size={15}
               />

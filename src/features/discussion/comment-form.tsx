@@ -168,7 +168,7 @@ export function CommentForm(props: FormProps) {
             value={body}
             onChange={(event) => setBody(event.target.value)}
           />
-          <span className="self-end pr-5 text-xs text-secondary tabular-nums">
+          <span className="self-end pr-5 text-xs text-muted-foreground tabular-nums">
             {body.length} / {COMMENT_BODY_MAX_LENGTH.toLocaleString("en-US")}
           </span>
         </div>

@@ -68,7 +68,7 @@ export function PostHero({ post }: { post: PostSummary }) {
       }
     >
       <p
-        className={`mb-3 text-sm font-medium ${showCover ? "text-white/90" : "text-secondary"}`}
+        className={`mb-3 text-sm font-medium ${showCover ? "text-white/90" : "text-muted-foreground"}`}
       >
         {post.category.name}
       </p>
@@ -83,7 +83,7 @@ export function PostHero({ post }: { post: PostSummary }) {
         />
         <span className="font-medium">{siteConfig.author.nickname}</span>
         <time
-          className={showCover ? "text-white/75" : "text-secondary"}
+          className={showCover ? "text-white/75" : "text-muted-foreground"}
           dateTime={resolvePostPublishedAt(post)}
         >
           {formatDate(resolvePostPublishedAt(post))}

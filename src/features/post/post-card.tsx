@@ -54,7 +54,7 @@ export function PostCard({
           </h3>
           <p
             className={cn(
-              "text-secondary",
+              "text-muted-foreground",
               isCompact
                 ? "mt-2 line-clamp-3 text-xs leading-5"
                 : "mt-2 line-clamp-2 min-h-12 text-sm leading-6",
@@ -63,7 +63,7 @@ export function PostCard({
             {post.excerpt}
           </p>
           {!isCompact && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-tertiary">
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-subtle-foreground">
               <span className="flex items-center gap-1">
                 <MessageCircle size={12} />
                 {post.commentsCount}
@@ -80,7 +80,7 @@ export function PostCard({
                   height={20}
                   className="size-5 shrink-0 rounded-full object-cover"
                 />
-                <span className="text-secondary">
+                <span className="text-muted-foreground">
                   {siteConfig.author.nickname}
                 </span>
                 <time dateTime={resolvePostPublishedAt(post)}>

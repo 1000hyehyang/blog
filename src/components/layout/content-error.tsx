@@ -5,7 +5,7 @@ export default function ContentError({ reset }: { reset: () => void }) {
     <div className="page-shell grid min-h-[60vh] place-items-center text-center">
       <div>
         <h1 className="text-2xl font-semibold">콘텐츠를 불러오지 못했습니다</h1>
-        <p className="mt-2 text-sm text-secondary">
+        <p className="mt-2 text-sm text-muted-foreground">
           잠시 후 다시 시도해 주세요.
         </p>
         <button

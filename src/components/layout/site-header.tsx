@@ -102,7 +102,7 @@ export function SiteHeader() {
                 key={item.category}
                 href={href}
                 aria-current={pathname === href ? "page" : undefined}
-                className="text-xs text-secondary transition-colors hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+                className="text-xs text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
               >
                 {item.label}
               </Link>
@@ -144,7 +144,7 @@ export function SiteHeader() {
                   exit={{ opacity: 0 }}
                   transition={overlayTransition}
                   onClick={() => setOpenMenuPath(null)}
-                  className="fixed inset-0 z-[60] bg-black/40 md:hidden"
+                  className="fixed inset-0 z-[var(--z-overlay)] bg-black/40 md:hidden"
                 />
                 <motion.nav
                   ref={drawerRef}
@@ -155,7 +155,7 @@ export function SiteHeader() {
                   animate={{ x: 0 }}
                   exit={{ x: "100%" }}
                   transition={drawerTransition}
-                  className="fixed inset-y-0 right-0 z-[70] flex w-[min(85vw,320px)] flex-col border-l border-border bg-surface p-6 shadow-[var(--shadow-md)] md:hidden"
+                  className="fixed inset-y-0 right-0 z-[var(--z-drawer)] flex w-[min(85vw,320px)] flex-col border-l border-border bg-card p-6 shadow-[var(--shadow-md)] md:hidden"
                 >
                   <div className="mb-6 flex items-center justify-between">
                     <span className="text-sm font-semibold tracking-tight">
@@ -182,7 +182,7 @@ export function SiteHeader() {
                               pathname === href ? "page" : undefined
                             }
                             onClick={() => setOpenMenuPath(null)}
-                            className="block rounded-[var(--radius-sm)] px-3 py-2.5 text-sm text-secondary transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+                            className="block rounded-[var(--radius-sm)] px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
                           >
                             {item.label}
                           </Link>

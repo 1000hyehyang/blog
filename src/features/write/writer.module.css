@@ -1,4 +1,5 @@
 .writer {
+  --table-selection: #3289ed;
   min-height: 100dvh;
   background: var(--background);
   color: var(--foreground);
@@ -29,7 +30,7 @@
   gap: 0.5rem;
   font-size: 0.875rem;
 }
-.writer button,
+.writer button:not(:where(.pagination button)),
 .primary,
 .loginHome {
   display: inline-flex;
@@ -48,7 +49,7 @@
 .writer button[aria-pressed="true"] {
   background: var(--muted);
 }
-.writer button:disabled {
+.writer button:not(:where(.pagination button)):disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -88,7 +89,7 @@
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-sticky);
   display: flex;
   align-items: center;
   gap: 1.5rem;
@@ -342,7 +343,7 @@
 }
 .imageDropMarker {
   position: fixed;
-  z-index: 100;
+  z-index: var(--z-tooltip);
   height: 3px;
   border-radius: 2px;
   background: var(--foreground);
@@ -398,7 +399,7 @@
 }
 .writer .imageToolbar button:hover,
 .imageToolbar button:hover {
-  background: var(--secondary);
+  background: var(--muted);
   color: var(--foreground);
 }
 .writer .imageToolbar button[aria-pressed="true"],
@@ -531,7 +532,7 @@
   text-align: center;
 }
 .imageLayoutDialog::backdrop {
-  background: color-mix(in srgb, var(--foreground) 35%, transparent);
+  background: color-mix(in oklab, var(--foreground) 35%, transparent);
 }
 .imageLayoutDialog h2 {
   margin: 0 0 0.5rem;
@@ -613,7 +614,7 @@
   height: 50%;
 }
 .imageLayoutDialog .imageLayoutError {
-  color: #b91c1c;
+  color: var(--danger);
 }
 .imageLayoutDialog .imageLayoutConfirm {
   min-width: 8rem;
@@ -628,7 +629,7 @@
   opacity: 0.5;
   cursor: default;
 }
-@media (max-width: 600px) {
+@media (max-width: 639px) {
   .imageLayoutDialog {
     padding: 2.5rem 1rem 1.5rem;
   }
@@ -656,7 +657,7 @@
   box-shadow: inset 0 0 0 1px var(--border);
 }
 .tableSelectionActive {
-  border: 2px solid #3289ed;
+  border: 2px solid var(--table-selection);
   border-radius: 2px;
   box-shadow: none;
 }
@@ -688,7 +689,7 @@
   color: var(--foreground);
 }
 .writer .tableHandle[aria-expanded="true"] {
-  background: #3289ed;
+  background: var(--table-selection);
   color: #fff;
 }
 .writer .tableAddRow {
@@ -713,7 +714,7 @@
 }
 .tableMenu {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-overlay);
   display: grid;
   gap: 0.1rem;
   width: min(196px, calc(100vw - 16px));
@@ -748,7 +749,7 @@
 .tableMenu .tableMenuDelete {
   margin-top: 0.25rem;
   border-top: 1px solid var(--border);
-  color: #b91c1c;
+  color: var(--danger);
 }
 .editor :global(.ProseMirror-selectednode) {
   outline: 2px solid var(--ring);
@@ -774,7 +775,7 @@
 .bottomBar {
   position: fixed;
   inset: auto 0 0;
-  z-index: 40;
+  z-index: var(--z-sticky);
   display: flex;
   align-items: center;
   gap: 1.5rem;
@@ -787,10 +788,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  flex-shrink: 0;
-}
-.bottomActions {
   margin-left: auto;
+  flex-shrink: 0;
 }
 .bottomActions button {
   min-width: 7rem;
@@ -838,7 +837,7 @@
   box-shadow: var(--shadow-md);
 }
 .publishDialog::backdrop {
-  background: color-mix(in srgb, var(--foreground) 25%, transparent);
+  background: color-mix(in oklab, var(--foreground) 25%, transparent);
   backdrop-filter: blur(3px);
 }
 .publishDialog[open] {
@@ -1015,21 +1014,11 @@
   padding: 6rem 1.5rem;
 }
 .login {
-  width: min(100%, 24rem);
+  width: min(100%, 28rem);
   margin: auto;
-}
-.login h1 {
-  font-size: 1.8rem;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  margin-bottom: 0.75rem;
 }
 .login form {
   margin-top: 2rem;
-}
-.login form > button {
-  justify-content: space-between;
-  padding: 0.85rem 1rem;
 }
 .login [role="status"] {
   min-height: 1.5rem;
@@ -1067,7 +1056,7 @@
     margin-top: 2.5rem;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .writer .tableHandle {
     width: 30px;
     height: 30px;
@@ -1137,7 +1126,7 @@
   }
 }
 
-.writer button,
+.writer button:not(:where(.pagination button)),
 .writer .primary,
 .selectMenu button {
   cursor: pointer;
@@ -1148,7 +1137,7 @@
     filter 180ms,
     transform 180ms var(--theme-transition-easing);
 }
-.writer button:not(:disabled):active {
+.writer button:not(:where(.pagination button)):not(:disabled):active {
   transform: scale(0.97);
 }
 .writer .selectTrigger {
@@ -1167,7 +1156,7 @@
   display: flex;
 }
 .selectMenu {
-  z-index: 80;
+  z-index: var(--z-popover);
   overflow-y: auto;
   padding: 0.35rem;
   border: 1px solid var(--border);
@@ -1339,7 +1328,7 @@
   grid-column: 1 / -1;
 }
 @media (hover: hover) {
-  .writer button:not(:disabled):hover {
+  .writer button:not(:where(.pagination button)):not(:disabled):hover {
     background: var(--muted);
     color: var(--foreground);
   }
@@ -1359,16 +1348,18 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .buttonSpinner {
+  .buttonSpinner,
+  .publishDialog[open],
+  .skeleton {
     animation: none;
   }
-  .writer button,
+  .writer button:not(:where(.pagination button)),
   .writer .primary,
   .selectMenu button,
   .checkboxBox {
     transition: none;
   }
-  .writer button:not(:disabled):active,
+  .writer button:not(:where(.pagination button)):not(:disabled):active,
   .checkbox:active .checkboxBox {
     transform: none;
   }
@@ -1400,7 +1391,7 @@
 .tooltip {
   position: fixed;
   transform: translateX(-50%);
-  z-index: 100;
+  z-index: var(--z-tooltip);
   border-radius: var(--radius-sm);
   background: var(--foreground);
   color: var(--background);
@@ -1431,21 +1422,13 @@
   align-items: center;
   margin-top: 2rem;
 }
-.writer .pagination button {
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  padding: 0 0.5rem;
-}
-.writer .pagination button[aria-current="page"] {
-  color: var(--background);
-}
 .loginBrand {
   display: flex;
   justify-content: center;
   gap: 0.7rem;
   align-items: baseline;
-  font-size: 0.875rem !important;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -1454,9 +1437,6 @@
   letter-spacing: 0.15em;
   font-weight: 500;
   color: var(--muted-foreground);
-}
-.login {
-  width: min(100%, 28rem);
 }
 .writer .githubLogin,
 .loginHome {
@@ -1519,13 +1499,7 @@
     opacity: 0.45;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .publishDialog[open],
-  .skeleton {
-    animation: none;
-  }
-}
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .managementTabs {
     flex-basis: 100%;
   }

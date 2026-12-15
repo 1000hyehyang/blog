@@ -12,7 +12,7 @@ export function EmptyState({
     <div className="py-10 text-center">
       <h2 className="font-semibold">{title}</h2>
       {description && (
-        <p className="mt-2 text-sm text-secondary">{description}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{description}</p>
       )}
     </div>
   );

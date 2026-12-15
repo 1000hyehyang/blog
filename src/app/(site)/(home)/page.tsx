@@ -66,7 +66,7 @@ export default async function Home() {
           </h2>
           <Link
             href={routes.posts}
-            className="text-sm text-secondary hover:text-foreground"
+            className="text-sm text-muted-foreground hover:text-foreground"
           >
             View all →
           </Link>
@@ -84,7 +84,7 @@ export default async function Home() {
             <p className="section-label">Gallery</p>
             <Link
               href={routes.category("art")}
-              className="text-sm text-secondary hover:text-foreground"
+              className="text-sm text-muted-foreground hover:text-foreground"
             >
               View all →
             </Link>

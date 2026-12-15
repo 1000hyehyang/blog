@@ -52,11 +52,11 @@ export function SeriesGrid({
               {item.label}
             </h2>
             {item.description && (
-              <p className="mt-2 line-clamp-2 text-sm text-secondary">
+              <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
                 {item.description}
               </p>
             )}
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary">
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span>{item.postCount}개의 포스트</span>
               {item.updatedAt && (
                 <span>

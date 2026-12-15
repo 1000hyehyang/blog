@@ -35,11 +35,11 @@ export function HeaderSearch({
         className={
           isMobile
             ? "relative flex h-10 w-full items-center gap-2 rounded-full bg-muted px-3 text-sm"
-            : "header-search-field relative flex h-9 items-center gap-2 rounded-full bg-muted px-3 text-xs text-tertiary"
+            : "header-search-field relative flex h-9 items-center gap-2 rounded-full bg-muted px-3 text-xs text-subtle-foreground"
         }
       >
         <span className="sr-only">포스트 검색</span>
-        <Search size={14} className="shrink-0 text-tertiary" />
+        <Search size={14} className="shrink-0 text-subtle-foreground" />
         <input
           ref={inputRef}
           type="search"
@@ -51,7 +51,7 @@ export function HeaderSearch({
           spellCheck={false}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="min-w-0 flex-1 border-0 bg-transparent caret-foreground shadow-none outline-none ring-0 focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 focus-visible:border-0 focus-visible:shadow-none focus-visible:outline-none focus-visible:ring-0 placeholder:text-tertiary"
+          className="min-w-0 flex-1 border-0 bg-transparent caret-foreground outline-none focus-visible:outline-none placeholder:text-subtle-foreground"
         />
         <button
           type="button"
@@ -60,7 +60,7 @@ export function HeaderSearch({
           tabIndex={hasValue ? 0 : -1}
           data-visible={hasValue}
           onClick={clearSearch}
-          className="header-search-clear grid size-5 shrink-0 place-items-center rounded-full text-tertiary hover:text-foreground"
+          className="header-search-clear grid size-5 shrink-0 place-items-center rounded-full text-subtle-foreground hover:text-foreground"
         >
           <X size={14} />
         </button>

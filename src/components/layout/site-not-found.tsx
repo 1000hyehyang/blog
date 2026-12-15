@@ -10,7 +10,7 @@ export default function SiteNotFound() {
         <h1 className="mt-3 text-2xl font-semibold tracking-tight">
           페이지를 찾을 수 없습니다
         </h1>
-        <p className="mt-2 text-sm text-secondary">
+        <p className="mt-2 text-sm text-muted-foreground">
           삭제되었거나 공개되지 않은 포스트일 수 있습니다.
         </p>
         <Link

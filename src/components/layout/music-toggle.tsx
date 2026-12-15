@@ -111,7 +111,7 @@ export function MusicToggle() {
       type="button"
       aria-label={isPlaying ? "음악 끄기" : "음악 켜기"}
       aria-pressed={isPlaying}
-      className="grid size-9 cursor-pointer place-items-center rounded-full bg-muted text-foreground transition-colors hover:text-secondary"
+      className="grid size-9 cursor-pointer place-items-center rounded-full bg-muted text-foreground transition-colors hover:text-muted-foreground"
       onClick={toggleMusic}
     >
       <AnimatedMusicIcon
