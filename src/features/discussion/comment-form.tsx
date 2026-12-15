@@ -14,7 +14,11 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from "@/domain/comment-limits";
-import type { CommentAccess, DiscussionAction } from "@/domain/discussion";
+import type {
+  CommentAccess,
+  DiscussionAction,
+  EditToken,
+} from "@/domain/discussion";
 import { siteConfig } from "@/config/site";
 import styles from "./discussion.module.css";
 import { AvatarButton } from "./avatar";
@@ -33,13 +37,19 @@ export type Controls = {
 export type EditDraft = {
   body: string;
   secret: boolean;
-  editToken?: CommentAccess["editToken"];
+  editToken?: EditToken;
 };
 
 type FormProps = Controls &
   (
     | { mode: "create" }
-    | { mode: "reply"; id: string; close: () => void }
+    | {
+        mode: "reply";
+        id: string;
+        defaultSecret?: boolean;
+        parentToken?: EditToken;
+        close: () => void;
+      }
     | {
         mode: "edit";
         id: string;
@@ -52,7 +62,13 @@ type FormProps = Controls &
 export function CommentForm(props: FormProps) {
   const { mode, admin, busy, submit } = props;
   const [avatar, setAvatar] = useState(defaultAvatar);
-  const [secret, setSecret] = useState(mode === "edit" && props.access.secret);
+  const [secret, setSecret] = useState(
+    mode === "edit"
+      ? props.access.secret
+      : mode === "reply"
+        ? Boolean(props.defaultSecret)
+        : false,
+  );
   const [body, setBody] = useState(mode === "edit" ? props.access.body : "");
   const [error, setError] = useState("");
   async function send(event: FormEvent<HTMLFormElement>) {
@@ -90,10 +106,17 @@ export function CommentForm(props: FormProps) {
             `비밀번호는 공백 제외 ${PASSWORD_MIN_LENGTH}자 이상 입력해 주세요.`,
           );
         const website = admin ? "" : String(data.get("website") ?? "");
+        const parentToken =
+          props.mode === "reply" &&
+          props.parentToken &&
+          props.parentToken.expiresAt > Date.now()
+            ? props.parentToken
+            : undefined;
         await submit({
           action: "create",
           nickname,
           ...(password !== undefined && { password }),
+          ...(parentToken && { parentToken }),
           ...(website && { website }),
           secret,
           body,

@@ -27,9 +27,22 @@ function relativeTime(date: string, now: number) {
   return "방금 전";
 }
 
-type Props = Controls & { comment: Comment; replyCount?: number; now: number };
+type Props = Controls & {
+  comment: Comment;
+  replyCount?: number;
+  revealedBody?: string;
+  onRevealReplies?: (replies: Record<string, string>) => void;
+  now: number;
+};
 
-export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
+export function CommentItem({
+  comment,
+  replyCount,
+  revealedBody,
+  onRevealReplies,
+  now,
+  ...controls
+}: Props) {
   const [replying, setReplying] = useState(false);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [editor, setEditor] = useState<EditDraft | null>(null);
@@ -39,12 +52,20 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
   } | null>(null);
   const [error, setError] = useState("");
   const revealed = opened?.comment === comment ? opened.access : null;
-  const locked = comment.secret && comment.body === null && !revealed;
+  const bodyText = revealed?.body ?? revealedBody ?? comment.body;
+  const locked = comment.secret && bodyText === null;
+  const canReply = replyCount !== undefined && !locked;
+  const canReveal = locked && (!comment.admin || comment.parentId !== null);
+  const canManage = !comment.admin || controls.admin;
+  const hasActions = canReply || canReveal || canManage;
 
   function edit(anchor: HTMLElement) {
     if (controls.admin && comment.admin) {
       setEditor({ body: comment.body ?? "", secret: comment.secret });
-    } else if (revealed && revealed.editToken.expiresAt > Date.now()) {
+    } else if (
+      revealed?.editToken &&
+      revealed.editToken.expiresAt > Date.now()
+    ) {
       setEditor(revealed);
     } else {
       setPrompt({ action: "edit", anchor });
@@ -64,7 +85,10 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
     if (!access)
       throw new Error("댓글을 불러오지 못했어요. 다시 시도해 주세요.");
     if (prompt?.action === "edit") setEditor(access);
-    else setOpened({ comment, access });
+    else {
+      setOpened({ comment, access });
+      if (access.replies) onRevealReplies?.(access.replies);
+    }
   }
 
   async function remove(anchor: HTMLElement) {
@@ -137,12 +161,12 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
               ? "삭제된 댓글입니다."
               : locked
                 ? "비밀댓글입니다."
-                : (revealed?.body ?? comment.body)}
+                : bodyText}
           </div>
         )}
-        {!comment.deleted && !editor && (
+        {!comment.deleted && !editor && hasActions && (
           <div className={styles.actions}>
-            {replyCount !== undefined && (
+            {canReply && (
               <button
                 disabled={controls.busy}
                 aria-expanded={replying}
@@ -152,7 +176,7 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
                 댓글쓰기<span>{replyCount}</span>
               </button>
             )}
-            {locked && (
+            {canReveal && (
               <button
                 disabled={controls.busy}
                 aria-haspopup="dialog"
@@ -163,26 +187,28 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
                 열람
               </button>
             )}
-            {(!comment.admin || controls.admin) && (
-              <button
-                disabled={controls.busy}
-                aria-haspopup={
-                  revealed || (controls.admin && comment.admin)
-                    ? undefined
-                    : "dialog"
-                }
-                onClick={(event) => edit(event.currentTarget)}
-              >
-                수정
-              </button>
+            {canManage && (
+              <>
+                <button
+                  disabled={controls.busy}
+                  aria-haspopup={
+                    revealed?.editToken || (controls.admin && comment.admin)
+                      ? undefined
+                      : "dialog"
+                  }
+                  onClick={(event) => edit(event.currentTarget)}
+                >
+                  수정
+                </button>
+                <button
+                  disabled={controls.busy}
+                  aria-haspopup={controls.admin ? undefined : "dialog"}
+                  onClick={(event) => remove(event.currentTarget)}
+                >
+                  삭제
+                </button>
+              </>
             )}
-            <button
-              disabled={controls.busy}
-              aria-haspopup={controls.admin ? undefined : "dialog"}
-              onClick={(event) => remove(event.currentTarget)}
-            >
-              삭제
-            </button>
           </div>
         )}
         {error && (
@@ -210,6 +236,8 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
           <CommentForm
             mode="reply"
             id={comment.id}
+            defaultSecret={comment.secret}
+            parentToken={revealed?.editToken}
             close={() => setReplying(false)}
             {...controls}
           />

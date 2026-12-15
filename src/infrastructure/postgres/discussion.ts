@@ -3,7 +3,11 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from "@/domain/comment-limits";
-import type { Discussion, DiscussionAction } from "@/domain/discussion";
+import type {
+  CommentAccess,
+  Discussion,
+  DiscussionAction,
+} from "@/domain/discussion";
 import {
   checkPassword,
   hashPassword,
@@ -125,7 +129,7 @@ export async function changeComment(
   action: Exclude<DiscussionAction, { action: "like" }>,
   admin: boolean,
   authorIp: string | null = null,
-) {
+): Promise<CommentAccess | undefined> {
   const db = database();
   if (action.action === "create") {
     if (!admin && !action.password)
@@ -133,14 +137,39 @@ export async function changeComment(
         `비밀번호는 ${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자로 입력해 주세요.`,
         400,
       );
+    let allowSecretParent = admin;
     if (action.parentId) {
-      const parent = await db.query(
-        `SELECT 1 FROM post_comments
+      const {
+        rows: [parent],
+      } = await db.query<{
+        is_secret: boolean;
+        is_admin: boolean;
+        password_hash: string;
+      }>(
+        `SELECT is_secret,is_admin,password_hash FROM post_comments
          WHERE post_id=$1 AND id=$2 AND parent_id IS NULL AND deleted_at IS NULL`,
         [postId, action.parentId],
       );
-      if (!parent.rowCount)
+      if (!parent)
         throw new DiscussionError("답글을 달 원본 댓글을 찾을 수 없어요.", 404);
+      if (parent.is_secret && !admin) {
+        const hasParentAccess =
+          !parent.is_admin &&
+          ((action.parentToken &&
+            verifyEditToken(
+              action.parentId,
+              parent.password_hash,
+              action.parentToken,
+            )) ||
+            (action.password &&
+              (await checkPassword(action.password, parent.password_hash))));
+        if (!hasParentAccess)
+          throw new DiscussionError(
+            "비밀댓글에는 작성자와 관리자만 답글을 달 수 있어요.",
+            403,
+          );
+        allowSecretParent = true;
+      }
     }
     if (!admin) {
       const duplicate = await db.query(
@@ -165,7 +194,7 @@ export async function changeComment(
       SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9
       WHERE $2::uuid IS NULL OR EXISTS (
         SELECT FROM post_comments WHERE post_id=$1 AND id=$2 AND parent_id IS NULL
-          AND deleted_at IS NULL FOR UPDATE
+          AND deleted_at IS NULL AND ($10 OR NOT is_secret) FOR UPDATE
       )`,
       [
         postId,
@@ -177,6 +206,7 @@ export async function changeComment(
         admin ? null : authorIp,
         action.secret,
         admin,
+        allowSecretParent,
       ],
     );
     if (!result.rowCount)
@@ -188,6 +218,7 @@ export async function changeComment(
     );
     return;
   }
+
   const params = [postId, action.id];
   const {
     rows: [comment],
@@ -195,47 +226,87 @@ export async function changeComment(
     parent_id: string | null;
     password_hash: string;
     is_admin: boolean;
+    is_secret: boolean;
+    body: string;
   }>(
-    "SELECT parent_id,password_hash,is_admin FROM post_comments WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL",
+    "SELECT parent_id,password_hash,is_admin,is_secret,body FROM post_comments WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL",
     params,
   );
   if (!comment) throw missing();
-  const adminOwned = admin && comment.is_admin;
-  if (action.action === "edit" && action.editToken) {
+
+  if (action.action === "reveal") {
+    if (comment.is_admin) {
+      if (!comment.parent_id || !comment.is_secret)
+        throw new DiscussionError("비밀번호가 일치하지 않습니다.", 403);
+      const {
+        rows: [parent],
+      } = await db.query<{ password_hash: string; is_admin: boolean }>(
+        `SELECT password_hash,is_admin FROM post_comments
+         WHERE post_id=$1 AND id=$2 AND parent_id IS NULL AND deleted_at IS NULL`,
+        [postId, comment.parent_id],
+      );
+      if (
+        !parent ||
+        parent.is_admin ||
+        !(await checkPassword(action.password, parent.password_hash))
+      )
+        throw new DiscussionError("비밀번호가 일치하지 않습니다.", 403);
+      return { body: comment.body, secret: comment.is_secret };
+    }
+    if (!(await checkPassword(action.password, comment.password_hash)))
+      throw new DiscussionError("비밀번호가 일치하지 않습니다.", 403);
+    let replies: Record<string, string> | undefined;
+    if (!comment.parent_id) {
+      const adminReplies = await db.query<{ id: string; body: string }>(
+        `SELECT id,body FROM post_comments
+         WHERE post_id=$1 AND parent_id=$2 AND is_admin=true AND is_secret=true AND deleted_at IS NULL`,
+        params,
+      );
+      if (adminReplies.rowCount) {
+        replies = Object.fromEntries(
+          adminReplies.rows.map((row) => [row.id, row.body]),
+        );
+      }
+    }
+    return {
+      body: comment.body,
+      secret: comment.is_secret,
+      editToken: issueEditToken(action.id, comment.password_hash),
+      ...(replies && { replies }),
+    };
+  }
+
+  if (action.action === "delete") {
+    if (!admin) {
+      if (comment.is_admin)
+        throw new DiscussionError("관리자 로그인이 필요해요.", 403);
+      if (
+        !action.password ||
+        !(await checkPassword(action.password, comment.password_hash))
+      )
+        throw new DiscussionError("비밀번호가 일치하지 않습니다.", 403);
+    }
+    await removeComment(postId, action.id, comment.parent_id);
+    return;
+  }
+
+  if (comment.is_admin) {
+    if (!admin) throw new DiscussionError("관리자 로그인이 필요해요.", 403);
+  } else if (action.editToken) {
     if (!verifyEditToken(action.id, comment.password_hash, action.editToken))
       throw new DiscussionError(
         "수정할 수 있는 시간이 지났어요. 비밀번호를 다시 입력해 주세요.",
         403,
       );
   } else if (
-    !(admin && action.action === "delete") &&
-    !(adminOwned && action.action === "edit")
+    !action.password ||
+    !(await checkPassword(action.password, comment.password_hash))
   ) {
-    if (
-      !action.password ||
-      !(await checkPassword(action.password, comment.password_hash))
-    )
-      throw new DiscussionError("비밀번호가 일치하지 않습니다.", 403);
+    throw new DiscussionError("비밀번호가 일치하지 않습니다.", 403);
   }
-  if (action.action === "delete") {
-    await removeComment(postId, action.id, comment.parent_id);
-  } else if (action.action === "edit") {
-    if (comment.is_admin && !admin)
-      throw new DiscussionError("관리자 로그인이 필요해요.", 403);
-    const result = await db.query(
-      "UPDATE post_comments SET body=$3,is_secret=$4,updated_at=now() WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL",
-      [...params, action.body, action.secret],
-    );
-    if (!result.rowCount) throw missing();
-  } else {
-    const result = await db.query<{ body: string; secret: boolean }>(
-      "SELECT body,is_secret AS secret FROM post_comments WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL",
-      params,
-    );
-    if (!result.rowCount) throw missing();
-    return {
-      ...result.rows[0],
-      editToken: issueEditToken(action.id, comment.password_hash),
-    };
-  }
+  const result = await db.query(
+    "UPDATE post_comments SET body=$3,is_secret=$4,updated_at=now() WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL",
+    [...params, action.body, action.secret],
+  );
+  if (!result.rowCount) throw missing();
 }

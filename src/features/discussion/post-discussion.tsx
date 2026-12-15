@@ -14,7 +14,7 @@ import type {
   Discussion,
   DiscussionAction,
 } from "@/domain/discussion";
-import { CommentForm } from "./comment-form";
+import { CommentForm, type Controls } from "./comment-form";
 import { CommentItem } from "./comment-item";
 import { DiscussionFormSkeleton } from "./discussion-skeleton";
 import { LikeButton } from "./like-button";
@@ -32,6 +32,45 @@ function groupThreads(comments: Comment[]) {
     }
   }
   return threads;
+}
+
+function CommentThread({
+  root,
+  replies,
+  now,
+  ...controls
+}: Controls & { root: Comment; replies: Comment[]; now: number }) {
+  const [revealed, setRevealed] = useState<{
+    root: Comment;
+    bodies: Record<string, string>;
+  } | null>(null);
+  const revealedBodies = revealed?.root === root ? revealed.bodies : undefined;
+
+  return (
+    <li className={styles.thread}>
+      <CommentItem
+        comment={root}
+        replyCount={replies.length}
+        onRevealReplies={(bodies) => setRevealed({ root, bodies })}
+        now={now}
+        {...controls}
+      />
+      {replies.length > 0 && (
+        <ol className={styles.replies}>
+          {replies.map((reply) => (
+            <li key={reply.id}>
+              <CommentItem
+                comment={reply}
+                revealedBody={revealedBodies?.[reply.id]}
+                now={now}
+                {...controls}
+              />
+            </li>
+          ))}
+        </ol>
+      )}
+    </li>
+  );
 }
 
 export function PostDiscussion({ postId }: { postId: string }) {
@@ -215,23 +254,13 @@ export function PostDiscussion({ postId }: { postId: string }) {
           <CommentForm mode="create" {...controls} />
           <ol>
             {groupThreads(data.comments).map(({ root, replies }) => (
-              <li key={root.id} className={styles.thread}>
-                <CommentItem
-                  comment={root}
-                  replyCount={replies.length}
-                  now={now}
-                  {...controls}
-                />
-                {replies.length > 0 && (
-                  <ol className={styles.replies}>
-                    {replies.map((reply) => (
-                      <li key={reply.id}>
-                        <CommentItem comment={reply} now={now} {...controls} />
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </li>
+              <CommentThread
+                key={root.id}
+                root={root}
+                replies={replies}
+                now={now}
+                {...controls}
+              />
             ))}
           </ol>
           {(data.pages > 1 || page > 1) && (

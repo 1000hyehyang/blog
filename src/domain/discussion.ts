@@ -35,26 +35,31 @@ const editToken = z.strictObject({
   expiresAt: z.number().int().positive(),
   signature: z.string().regex(/^[a-f0-9]{64}$/),
 });
+export type EditToken = z.infer<typeof editToken>;
 export type CommentAccess = {
   body: string;
   secret: boolean;
-  editToken: z.infer<typeof editToken>;
+  editToken?: EditToken;
+  replies?: Record<string, string>;
 };
 export const actionSchema = z.discriminatedUnion("action", [
-  z.strictObject({
-    action: z.literal("create"),
-    nickname: z
-      .string()
-      .trim()
-      .min(1)
-      .max(NICKNAME_MAX_LENGTH)
-      .refine((value) => !/[\r\n\0]/.test(value)),
-    parentId: z.uuid().nullable(),
-    avatar,
-    password: password.optional(),
-    website: z.string().max(0).optional(),
-    ...content,
-  }),
+  z
+    .strictObject({
+      action: z.literal("create"),
+      nickname: z
+        .string()
+        .trim()
+        .min(1)
+        .max(NICKNAME_MAX_LENGTH)
+        .refine((value) => !/[\r\n\0]/.test(value)),
+      parentId: z.uuid().nullable(),
+      parentToken: editToken.optional(),
+      avatar,
+      password: password.optional(),
+      website: z.string().max(0).optional(),
+      ...content,
+    })
+    .refine(({ parentId, parentToken }) => !parentToken || parentId !== null),
   z
     .strictObject({
       action: z.literal("edit"),

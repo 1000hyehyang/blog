@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import type { CommentAccess } from "@/domain/discussion";
+import type { EditToken } from "@/domain/discussion";
 
 function derive(password: string, salt: string) {
   return new Promise<Buffer>((resolve, reject) => {
@@ -43,7 +43,7 @@ export function issueEditToken(id: string, hash: string) {
 export function verifyEditToken(
   id: string,
   hash: string,
-  { expiresAt, signature }: CommentAccess["editToken"],
+  { expiresAt, signature }: EditToken,
 ) {
   return (
     expiresAt > Date.now() &&

@@ -68,6 +68,9 @@ test("guest profile, private comment, edit, reply and likes", async ({
   await expect(discussion.getByText("비밀댓글입니다.")).toBeVisible();
   await expect(secret).toHaveAttribute("aria-pressed", "false");
   await expect(discussion.getByText("비밀 내용입니다.")).toHaveCount(0);
+  await expect(
+    discussion.getByRole("button", { name: /댓글쓰기/ }),
+  ).toHaveCount(0);
   const modify = discussion.getByRole("button", { name: "수정", exact: true });
   const prompt = discussion.getByRole("dialog", { name: "댓글 수정" });
   const edit = discussion.getByRole("form", { name: "댓글 수정" });
@@ -115,6 +118,14 @@ test("guest profile, private comment, edit, reply and likes", async ({
   await reveal.getByLabel("비밀번호").fill(password);
   await reveal.getByRole("button", { name: "확인" }).click();
   await expect(discussion.getByText("비밀 내용입니다.")).toBeVisible();
+  const replyTrigger = discussion.getByRole("button", { name: /댓글쓰기/ });
+  await expect(replyTrigger).toBeVisible();
+  await replyTrigger.click();
+  const secretReply = discussion.getByRole("form", { name: "답글 등록" });
+  await expect(
+    secretReply.getByRole("button", { name: "비밀댓글" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await secretReply.getByRole("button", { name: "취소" }).click();
   await modify.click();
   await expect(prompt).toHaveCount(0);
   await expect(edit.getByLabel("댓글 내용")).toHaveValue("비밀 내용입니다.");
