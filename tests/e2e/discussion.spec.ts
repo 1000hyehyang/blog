@@ -34,7 +34,14 @@ test("guest profile, private comment, edit, reply and likes", async ({
   ).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: info.outputPath("profile.png") });
   await dialog.getByRole("button", { name: "소품", exact: true }).click();
-  await dialog.getByRole("button", { name: "소품 1" }).click();
+  await dialog.getByRole("button", { name: "안경 1", exact: true }).click();
+  await dialog.getByRole("button", { name: "헤어 1", exact: true }).click();
+  await expect(
+    dialog.getByRole("button", { name: "안경 1", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    dialog.getByRole("button", { name: "헤어 1", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: "적용하기" }).click();
   await expect(dialog).not.toBeVisible();
   const password = "sample-password";
@@ -160,6 +167,12 @@ test("guest profile, private comment, edit, reply and likes", async ({
   await expect(discussion.locator('article [style*="hair-7.png"]')).toHaveCount(
     1,
   );
+  await expect(
+    discussion.locator('article [style*="face_item-1.png"]'),
+  ).toHaveCount(1);
+  await expect(
+    discussion.locator('article [style*="hair_item-1.png"]'),
+  ).toHaveCount(1);
   if (isMobile) {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.evaluate(() => document.documentElement.classList.add("dark"));

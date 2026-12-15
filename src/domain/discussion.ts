@@ -13,7 +13,8 @@ const avatar = z.strictObject({
   eyebrows: z.enum(avatarParts.eyebrows),
   hair: z.enum(avatarParts.hair),
   mouth: z.enum(avatarParts.mouth),
-  accessories: z.enum(avatarParts.accessories),
+  faceItem: z.enum(avatarParts.faceItem),
+  hairItem: z.enum(avatarParts.hairItem),
   effects: z.enum(avatarParts.effects),
 });
 const password = z

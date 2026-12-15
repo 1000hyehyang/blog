@@ -1,10 +1,20 @@
-import { Dices, Pencil, X } from "lucide-react";
+import { Ban, Dices, Pencil, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { avatarParts, type Avatar, type Part } from "@/domain/avatar";
+import {
+  avatarAssetDir,
+  avatarParts,
+  resolveAvatarPart,
+  type Avatar,
+  type Part,
+} from "@/domain/avatar";
 import { usePrefersReducedMotion } from "@/lib/react/use-prefers-reduced-motion";
 import styles from "./discussion.module.css";
 
-const labels: Record<Part, string> = {
+type Tab = Exclude<Part, "faceItem" | "hairItem"> | "accessories";
+type ColoredPart = "eyes" | "eyebrows";
+type AccessoryPart = "faceItem" | "hairItem";
+
+const tabLabels: Record<Tab, string> = {
   skin: "피부",
   eyes: "눈",
   eyebrows: "눈썹",
@@ -13,27 +23,17 @@ const labels: Record<Part, string> = {
   accessories: "소품",
   effects: "효과",
 };
-const categories = Object.keys(labels) as Part[];
+const tabs = Object.keys(tabLabels) as Tab[];
 const layers: Part[] = [
   "skin",
   "effects",
   "mouth",
   "eyes",
   "eyebrows",
-  "accessories",
+  "faceItem",
   "hair",
+  "hairItem",
 ];
-const legacyPart: Partial<Record<Part, string>> = {
-  accessories: "glasses",
-  effects: "blush",
-};
-
-function layerZIndex(part: Part, key: string) {
-  if (part === "accessories" && key.startsWith("hair_item-")) {
-    return layers.length;
-  }
-  return layers.indexOf(part);
-}
 
 const colorPalette = [
   { hex: "#222222", name: "검정" },
@@ -49,10 +49,13 @@ const colorPalette = [
 
 const browZeroStyles = ["brow-0-1", "brow-0-1-1", "brow-0-3"] as const;
 
-type ColoredPart = "eyes" | "eyebrows";
+const accessorySections: { label: string; part: AccessoryPart }[] = [
+  { label: "안경", part: "faceItem" },
+  { label: "헤어", part: "hairItem" },
+];
 
-function isColoredPart(part: Part): part is ColoredPart {
-  return part === "eyes" || part === "eyebrows";
+function isColoredTab(tab: Tab): tab is ColoredPart {
+  return tab === "eyes" || tab === "eyebrows";
 }
 
 function parseColoredPart(part: ColoredPart, key: string) {
@@ -74,6 +77,17 @@ function formatColoredPart(part: ColoredPart, color: number, style: number) {
   return `brow-${color}-${style}`;
 }
 
+function NoneIcon() {
+  return (
+    <Ban
+      size={20}
+      strokeWidth={1.75}
+      aria-hidden="true"
+      className={styles.noneIcon}
+    />
+  );
+}
+
 function ColoredPartPicker({
   part,
   draft,
@@ -87,21 +101,24 @@ function ColoredPartPicker({
   const styleCount = part === "eyes" ? 2 : 3;
 
   return (
-    <div className={styles.coloredPicker}>
+    <div className={styles.sectionedPicker}>
       <div
         className={styles.styleChoices}
         role="group"
-        aria-label={labels[part] + " 모양 선택"}
+        aria-label={tabLabels[part] + " 모양 선택"}
       >
         {Array.from({ length: styleCount }, (_, styleIndex) => {
           const key = formatColoredPart(part, color, styleIndex);
-          const candidate = { ...draft, [part]: key, accessories: "none" };
-          if (part === "eyebrows") candidate.hair = "none";
+          const candidate: Avatar = { ...draft, [part]: key, faceItem: "none" };
+          if (part === "eyebrows") {
+            candidate.hair = "none";
+            candidate.hairItem = "none";
+          }
           return (
             <button
               key={key}
               type="button"
-              aria-label={`${labels[part]} ${styleIndex + 1}`}
+              aria-label={`${tabLabels[part]} ${styleIndex + 1}`}
               aria-pressed={style === styleIndex}
               onClick={() => onSelect(key)}
             >
@@ -110,12 +127,12 @@ function ColoredPartPicker({
           );
         })}
       </div>
-      <div className={styles.paletteSection}>
-        <span className={styles.paletteLabel}>색상</span>
+      <div className={styles.pickerSection}>
+        <span className={styles.pickerLabel}>색상</span>
         <div
           className={styles.swatches}
           role="group"
-          aria-label={labels[part] + " 색상 선택"}
+          aria-label={tabLabels[part] + " 색상 선택"}
         >
           {colorPalette.map((swatch, colorIndex) => {
             const key = formatColoredPart(part, colorIndex, style);
@@ -123,7 +140,7 @@ function ColoredPartPicker({
               <button
                 key={swatch.hex}
                 type="button"
-                aria-label={`${labels[part]} 색상 ${swatch.name}`}
+                aria-label={`${tabLabels[part]} 색상 ${swatch.name}`}
                 title={swatch.name}
                 aria-pressed={color === colorIndex}
                 style={{ background: swatch.hex }}
@@ -137,31 +154,72 @@ function ColoredPartPicker({
   );
 }
 
+function AccessoriesPicker({
+  draft,
+  onSelect,
+}: {
+  draft: Avatar;
+  onSelect: (part: AccessoryPart, key: string) => void;
+}) {
+  return (
+    <div className={styles.sectionedPicker}>
+      {accessorySections.map(({ label, part }) => (
+        <div key={part} className={styles.pickerSection}>
+          <span className={styles.pickerLabel}>{label}</span>
+          <div
+            className={styles.styleChoices}
+            role="group"
+            aria-label={`소품 ${label} 선택`}
+          >
+            {avatarParts[part].map((key, index) => {
+              const empty = key === "none";
+              const accessibleName = empty
+                ? `${label} 없음`
+                : `${label} ${index}`;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-label={accessibleName}
+                  aria-pressed={draft[part] === key}
+                  onClick={() => onSelect(part, key)}
+                >
+                  {empty ? (
+                    <NoneIcon />
+                  ) : (
+                    <Face avatar={{ ...draft, [part]: key }} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function randomAvatar() {
   const avatar = {} as Avatar;
-  for (const key of categories) {
-    const choices = avatarParts[key];
-    avatar[key] = choices[Math.floor(Math.random() * choices.length)];
+  for (const part of Object.keys(avatarParts) as Part[]) {
+    const choices = avatarParts[part];
+    avatar[part] = choices[Math.floor(Math.random() * choices.length)];
   }
   return avatar;
 }
 
 export function Face({ avatar }: { avatar: Avatar }) {
-  const record = avatar as Record<string, string | undefined>;
   return (
     <span aria-hidden className={styles.face}>
-      {layers.map((part) => {
-        const legacy = legacyPart[part];
-        const key = record[part] ?? (legacy ? record[legacy] : undefined);
-        if (!key || key === "none" || !avatarParts[part].includes(key)) {
-          return null;
-        }
+      {layers.map((part, zIndex) => {
+        const key = resolveAvatarPart(avatar, part);
+        if (!key) return null;
         return (
           <span
             key={part}
             style={{
-              zIndex: layerZIndex(part, key),
-              backgroundImage: `url(/assets/avatar/${part}/${key}.png)`,
+              zIndex,
+              backgroundImage: `url(/assets/avatar/${avatarAssetDir(part)}/${key}.png)`,
             }}
           />
         );
@@ -215,7 +273,7 @@ function AvatarDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const reduce = usePrefersReducedMotion();
   const [draft, setDraft] = useState(initial);
-  const [part, setPart] = useState<Part>("skin");
+  const [tab, setTab] = useState<Tab>("skin");
   const [closing, setClosing] = useState(false);
 
   function requestClose() {
@@ -239,6 +297,7 @@ function AvatarDialog({
       root.style.removeProperty("--scroll-lock-gutter");
     };
   }, []);
+
   return (
     <dialog
       ref={ref}
@@ -276,52 +335,61 @@ function AvatarDialog({
           </button>
         </div>
         <div role="group" aria-label="파츠 카테고리" className={styles.tabs}>
-          {categories.map((key) => (
+          {tabs.map((key) => (
             <button
               key={key}
               type="button"
-              aria-pressed={part === key}
+              aria-pressed={tab === key}
               onClick={(event) => {
-                setPart(key);
+                setTab(key);
                 event.currentTarget.scrollIntoView({
                   block: "nearest",
                   inline: "nearest",
                 });
               }}
             >
-              {labels[key]}
+              {tabLabels[key]}
             </button>
           ))}
         </div>
-        {isColoredPart(part) ? (
+        {isColoredTab(tab) ? (
           <ColoredPartPicker
-            key={part}
-            part={part}
+            key={tab}
+            part={tab}
             draft={draft}
-            onSelect={(key) => setDraft({ ...draft, [part]: key })}
+            onSelect={(key) => setDraft({ ...draft, [tab]: key })}
+          />
+        ) : tab === "accessories" ? (
+          <AccessoriesPicker
+            key={tab}
+            draft={draft}
+            onSelect={(part, key) => setDraft({ ...draft, [part]: key })}
           />
         ) : (
           <div
             className={styles.choices}
-            key={part}
+            key={tab}
             role="group"
-            aria-label={labels[part] + " 선택"}
+            aria-label={tabLabels[tab] + " 선택"}
           >
-            {avatarParts[part].map((key, index) => {
+            {avatarParts[tab].map((key, index) => {
               const empty = key === "none";
-              const candidate = { ...draft, [part]: key };
               const label = empty
                 ? "없음"
-                : String(index + (avatarParts[part][0] === "none" ? 0 : 1));
+                : String(index + (avatarParts[tab][0] === "none" ? 0 : 1));
               return (
                 <button
                   key={key}
                   type="button"
-                  aria-label={`${labels[part]} ${label}`}
-                  aria-pressed={draft[part] === key}
-                  onClick={() => setDraft({ ...draft, [part]: key })}
+                  aria-label={`${tabLabels[tab]} ${label}`}
+                  aria-pressed={draft[tab] === key}
+                  onClick={() => setDraft({ ...draft, [tab]: key })}
                 >
-                  {empty ? "없음" : <Face avatar={candidate} />}
+                  {empty ? (
+                    <NoneIcon />
+                  ) : (
+                    <Face avatar={{ ...draft, [tab]: key }} />
+                  )}
                 </button>
               );
             })}
