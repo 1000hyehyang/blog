@@ -52,6 +52,7 @@
     color: var(--foreground);
     font-family: var(--font-family);
     caret-color: transparent;
+    padding-right: var(--scroll-lock-gutter, 0px);
   }
 
   @media (max-width: 767px) {
@@ -203,6 +204,7 @@ html.theme-circle-transition::view-transition-new(root) {
   right: 0;
   z-index: var(--z-header);
   width: 100%;
+  padding-right: var(--scroll-lock-gutter, 0px);
   background: transparent;
   -webkit-backdrop-filter: blur(var(--header-glass-blur)) saturate(140%);
   backdrop-filter: blur(var(--header-glass-blur)) saturate(140%);

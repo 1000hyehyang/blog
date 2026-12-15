@@ -10,19 +10,30 @@ const labels: Record<Part, string> = {
   eyebrows: "눈썹",
   hair: "머리",
   mouth: "입",
-  glasses: "소품",
-  blush: "효과",
+  accessories: "소품",
+  effects: "효과",
 };
 const categories = Object.keys(labels) as Part[];
 const layers: Part[] = [
   "skin",
-  "blush",
+  "effects",
   "mouth",
   "eyes",
   "eyebrows",
-  "glasses",
+  "accessories",
   "hair",
 ];
+const legacyPart: Partial<Record<Part, string>> = {
+  accessories: "glasses",
+  effects: "blush",
+};
+
+function layerZIndex(part: Part, key: string) {
+  if (part === "accessories" && key.startsWith("hair_item-")) {
+    return layers.length;
+  }
+  return layers.indexOf(part);
+}
 
 const colorPalette = [
   { hex: "#222222", name: "검정" },
@@ -84,7 +95,7 @@ function ColoredPartPicker({
       >
         {Array.from({ length: styleCount }, (_, styleIndex) => {
           const key = formatColoredPart(part, color, styleIndex);
-          const candidate = { ...draft, [part]: key, glasses: "none" };
+          const candidate = { ...draft, [part]: key, accessories: "none" };
           if (part === "eyebrows") candidate.hair = "none";
           return (
             <button
@@ -136,16 +147,20 @@ function randomAvatar() {
 }
 
 export function Face({ avatar }: { avatar: Avatar }) {
+  const record = avatar as Record<string, string | undefined>;
   return (
     <span aria-hidden className={styles.face}>
-      {layers.map((part, zIndex) => {
-        const key = avatar[part];
-        if (key === "none" || !avatarParts[part].includes(key)) return null;
+      {layers.map((part) => {
+        const legacy = legacyPart[part];
+        const key = record[part] ?? (legacy ? record[legacy] : undefined);
+        if (!key || key === "none" || !avatarParts[part].includes(key)) {
+          return null;
+        }
         return (
           <span
             key={part}
             style={{
-              zIndex,
+              zIndex: layerZIndex(part, key),
               backgroundImage: `url(/assets/avatar/${part}/${key}.png)`,
             }}
           />
@@ -210,13 +225,18 @@ function AvatarDialog({
 
   useEffect(() => {
     const dialog = ref.current!;
-    dialog.showModal();
     const root = document.documentElement;
     const overflow = root.style.overflow;
+    const gutter = window.innerWidth - root.clientWidth;
+    dialog.showModal();
     root.style.overflow = "hidden";
+    if (gutter > 0) {
+      root.style.setProperty("--scroll-lock-gutter", `${gutter}px`);
+    }
     return () => {
       dialog.close();
       root.style.overflow = overflow;
+      root.style.removeProperty("--scroll-lock-gutter");
     };
   }, []);
   return (

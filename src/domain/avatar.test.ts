@@ -32,7 +32,7 @@ it("only accepts the seven supported parts and a single like state", () => {
     { skin: "skin-3" },
     { hat: "none" },
     { mouth: "../file" },
-    { blush: null },
+    { effects: null },
   ]) {
     expect(
       actionSchema.safeParse({

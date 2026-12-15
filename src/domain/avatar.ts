@@ -13,10 +13,10 @@ export const avatarParts = {
       (_, i) => `brow-${1 + Math.floor(i / 3)}-${i % 3}`,
     ),
   ],
-  hair: ["none", ...Array.from({ length: 30 }, (_, i) => `hair-${i + 1}`)],
+  hair: ["none", ...Array.from({ length: 31 }, (_, i) => `hair-${i + 1}`)],
   mouth: ["mouth-0", "mouth-1", "mouth-2", "mouth-3"],
-  glasses: ["none", "face_item-1"],
-  blush: ["none", "flushing"],
+  accessories: ["none", "face_item-1", "hair_item-1", "hair_item-2"],
+  effects: ["none", "flushing", "freckles"],
 };
 
 export type Part = keyof typeof avatarParts;
@@ -28,6 +28,6 @@ export const defaultAvatar: Avatar = {
   eyebrows: "brow-0-1",
   hair: "none",
   mouth: "mouth-0",
-  glasses: "none",
-  blush: "none",
+  accessories: "none",
+  effects: "none",
 };
