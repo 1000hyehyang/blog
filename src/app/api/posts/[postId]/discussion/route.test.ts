@@ -84,7 +84,7 @@ describe("POST /api/posts/[postId]/discussion", () => {
     vi.mocked(sameOrigin).mockReturnValue(true);
     vi.mocked(isPostPublic).mockResolvedValue(true);
     vi.mocked(isWriter).mockResolvedValue(false);
-    vi.mocked(changeComment).mockResolvedValue(null);
+    vi.mocked(changeComment).mockResolvedValue(undefined);
     vi.mocked(getPostSummary).mockResolvedValue(post);
     vi.mocked(notifyCommentToDiscord).mockResolvedValue(true);
     vi.mocked(getDiscussion).mockResolvedValue({
