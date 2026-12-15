@@ -1,6 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  AlertContent,
+  AlertIcon,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { siteConfig } from "@/config/site";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { routes } from "@/lib/routes";
@@ -17,9 +23,7 @@ export function WriterLogin({
 }) {
   const hydrated = useHydrated();
   const [message, setMessage] = useState(
-    failed
-      ? "GitHub 로그인을 완료하지 못했습니다. 허용된 계정으로 다시 시도해 주세요."
-      : "",
+    failed ? "허용된 GitHub 계정으로 다시 로그인해 주세요." : "",
   );
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -101,9 +105,18 @@ export function WriterLogin({
             홈으로 가기
           </Link>
           <div className={styles.loginStatus}>
-            <p id="login-error" role="alert">
-              {configured ? message : "관리자 인증이 설정되지 않았습니다."}
-            </p>
+            {(!configured || message) && (
+              <Alert id="login-error" variant="destructive">
+                <AlertIcon />
+                <AlertContent>
+                  <AlertTitle>
+                    {configured
+                      ? message
+                      : "관리자 인증이 설정되지 않았습니다."}
+                  </AlertTitle>
+                </AlertContent>
+              </Alert>
+            )}
           </div>
         </form>
       </div>

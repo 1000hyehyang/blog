@@ -14,6 +14,7 @@ test("public routes and both 404 pages retain the blog frame", async ({
     ["category", "/category/essay"],
     ["series", "/category/essay/series/life-updates"],
     ["search", "/search?q=e2e-no-results"],
+    ["privacy", "/privacy"],
     ["post", "/post-1"],
     ["post-not-found", "/not-a-post"],
     ["global-not-found", "/missing/nested/page"],
@@ -24,7 +25,7 @@ test("public routes and both 404 pages retain the blog frame", async ({
     await expect(page.getByRole("heading").first()).toBeVisible();
     await expect(page.locator(".site-header-glass")).toHaveCount(1);
     await expect(
-      page.getByRole("navigation", { name: "외부 링크" }),
+      page.getByRole("navigation", { name: "푸터 링크" }),
     ).toHaveCount(1);
     await expect(page.locator("main")).toHaveCount(1);
     await expect(page.locator("main")).toHaveCSS("padding-top", "68px");

@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { Images, LayoutGrid, GalleryHorizontal } from "lucide-react";
+import {
+  Alert,
+  AlertContent,
+  AlertIcon,
+  AlertTitle,
+} from "@/components/ui/alert";
 import type { GroupImage, ImageGroupLayout } from "@/lib/image-group";
 import styles from "./writer.module.css";
 
@@ -99,9 +105,12 @@ export function ImageLayoutDialog({
         ))}
       </div>
       {error && (
-        <p role="alert" className={styles.imageLayoutError}>
-          {error}
-        </p>
+        <Alert variant="destructive" className="mb-4">
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>{error}</AlertTitle>
+          </AlertContent>
+        </Alert>
       )}
       <button
         type="button"

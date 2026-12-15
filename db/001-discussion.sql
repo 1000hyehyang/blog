@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS post_comments (
   password_hash text,
   avatar jsonb,
   body text,
+  author_ip text,
   is_secret boolean NOT NULL DEFAULT false,
   is_admin boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -36,6 +37,13 @@ CREATE TABLE IF NOT EXISTS post_comments (
 
 CREATE INDEX IF NOT EXISTS post_comments_thread_idx
   ON post_comments (post_id, parent_id, created_at, id);
+
+ALTER TABLE post_comments
+  ADD COLUMN IF NOT EXISTS author_ip text;
+
+CREATE INDEX IF NOT EXISTS post_comments_author_ip_idx
+  ON post_comments (created_at)
+  WHERE author_ip IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS post_likes (
   post_id text NOT NULL CHECK (length(post_id) BETWEEN 1 AND 200),

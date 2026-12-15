@@ -28,7 +28,7 @@ function CategorySkeleton({ navigation }: { navigation?: BlogCategory }) {
       {navigation ? (
         <>
           <h1 className="page-title">{navigation.label}</h1>
-          <p className="mb-12 mt-2 text-sm text-secondary">
+          <p className="mb-12 mt-2 text-sm text-muted-foreground">
             {navigation.tagline}
           </p>
         </>

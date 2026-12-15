@@ -150,7 +150,7 @@ it("shows OAuth failures and disables unconfigured login", () => {
     <WriterLogin configured destination="/manage" failed />,
   );
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "GitHub 로그인을 완료하지 못했습니다.",
+    "허용된 GitHub 계정으로 다시 로그인해 주세요.",
   );
   rerender(<WriterLogin configured={false} destination="/manage" />);
   expect(

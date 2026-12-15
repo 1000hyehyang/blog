@@ -87,7 +87,9 @@ export default async function CategoryPage({
   return (
     <div className="page-shell">
       <h1 className="page-title">{navigation.label}</h1>
-      <p className="mb-12 mt-2 text-sm text-secondary">{navigation.tagline}</p>
+      <p className="mb-12 mt-2 text-sm text-muted-foreground">
+        {navigation.tagline}
+      </p>
       <Tabs
         key={`${category}:${page}:${tab ?? ""}`}
         defaultValue={tab === "series" ? "series" : "all"}

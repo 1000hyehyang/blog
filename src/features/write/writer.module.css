@@ -30,7 +30,14 @@
   gap: 0.5rem;
   font-size: 0.875rem;
 }
-.writer button:not(:where(.pagination button)),
+.writer
+  button:not(
+    :where(
+      .pagination button,
+      [data-slot="alert-close"],
+      [data-slot="content-error-retry"]
+    )
+  ),
 .primary,
 .loginHome {
   display: inline-flex;
@@ -49,7 +56,14 @@
 .writer button[aria-pressed="true"] {
   background: var(--muted);
 }
-.writer button:not(:where(.pagination button)):disabled {
+.writer
+  button:not(
+    :where(
+      .pagination button,
+      [data-slot="alert-close"],
+      [data-slot="content-error-retry"]
+    )
+  ):disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -252,12 +266,6 @@
 }
 .editor :global([data-footnote-definition]) > * + * {
   margin-top: 0.8em;
-}
-.recoveryActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
 }
 .editor
   :global(.tiptap)
@@ -613,9 +621,6 @@
   flex: 0 0 85%;
   height: 50%;
 }
-.imageLayoutDialog .imageLayoutError {
-  color: var(--danger);
-}
 .imageLayoutDialog .imageLayoutConfirm {
   min-width: 8rem;
   padding: 0.65rem 1rem;
@@ -810,15 +815,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-}
-.notice {
-  border: 1px solid var(--border);
-  background: var(--muted);
-  padding: 1rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.8rem;
-  line-height: 1.7;
-  margin-bottom: 1rem;
 }
 .publishDialog {
   position: fixed;
@@ -1126,7 +1122,14 @@
   }
 }
 
-.writer button:not(:where(.pagination button)),
+.writer
+  button:not(
+    :where(
+      .pagination button,
+      [data-slot="alert-close"],
+      [data-slot="content-error-retry"]
+    )
+  ),
 .writer .primary,
 .selectMenu button {
   cursor: pointer;
@@ -1137,7 +1140,14 @@
     filter 180ms,
     transform 180ms var(--theme-transition-easing);
 }
-.writer button:not(:where(.pagination button)):not(:disabled):active {
+.writer
+  button:not(
+    :where(
+      .pagination button,
+      [data-slot="alert-close"],
+      [data-slot="content-error-retry"]
+    )
+  ):not(:disabled):active {
   transform: scale(0.97);
 }
 .writer .selectTrigger {
@@ -1328,7 +1338,14 @@
   grid-column: 1 / -1;
 }
 @media (hover: hover) {
-  .writer button:not(:where(.pagination button)):not(:disabled):hover {
+  .writer
+    button:not(
+      :where(
+        .pagination button,
+        [data-slot="alert-close"],
+        [data-slot="content-error-retry"]
+      )
+    ):not(:disabled):hover {
     background: var(--muted);
     color: var(--foreground);
   }
@@ -1353,13 +1370,27 @@
   .skeleton {
     animation: none;
   }
-  .writer button:not(:where(.pagination button)),
+  .writer
+    button:not(
+      :where(
+        .pagination button,
+        [data-slot="alert-close"],
+        [data-slot="content-error-retry"]
+      )
+    ),
   .writer .primary,
   .selectMenu button,
   .checkboxBox {
     transition: none;
   }
-  .writer button:not(:where(.pagination button)):not(:disabled):active,
+  .writer
+    button:not(
+      :where(
+        .pagination button,
+        [data-slot="alert-close"],
+        [data-slot="content-error-retry"]
+      )
+    ):not(:disabled):active,
   .checkbox:active .checkboxBox {
     transform: none;
   }
@@ -1469,12 +1500,8 @@
   font-weight: 600;
 }
 .loginStatus {
-  display: flex;
-  justify-content: center;
-  align-items: center;
   min-height: 4rem;
-  text-align: center;
-  font-size: 0.8rem;
+  margin-top: 1rem;
 }
 .skeleton {
   display: block;

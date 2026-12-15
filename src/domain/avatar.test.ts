@@ -57,6 +57,11 @@ it("only accepts the supported parts and a single like state", () => {
       }).success,
     ).toBe(false);
   }
+  expect(actionSchema.safeParse({ ...action, website: "" }).success).toBe(true);
+  expect(
+    actionSchema.safeParse({ ...action, website: "https://spam.example" })
+      .success,
+  ).toBe(false);
   expect(
     actionSchema.safeParse({ ...action, body: "x".repeat(2001) }).success,
   ).toBe(false);

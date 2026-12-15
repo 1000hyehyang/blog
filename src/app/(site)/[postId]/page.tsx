@@ -121,7 +121,9 @@ async function PostDetail({ postId }: { postId: string }) {
               {post.body ? (
                 <MarkdownContent source={post.body} />
               ) : (
-                <p className="text-sm text-tertiary">본문이 없습니다.</p>
+                <p className="text-sm text-subtle-foreground">
+                  본문이 없습니다.
+                </p>
               )}
               <PostFooter post={post} />
             </div>

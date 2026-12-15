@@ -3,6 +3,14 @@
 import { motion } from "framer-motion";
 import { ImagePlus, X } from "lucide-react";
 import type { RefObject } from "react";
+import {
+  Alert,
+  AlertAction,
+  AlertContent,
+  AlertDescription,
+  AlertIcon,
+  AlertTitle,
+} from "@/components/ui/alert";
 import type { PostFields, StoredPost } from "@/domain/post";
 import type { usePinnedOrder } from "./use-pinned-order";
 import type { usePostPersistence } from "./use-post-persistence";
@@ -147,30 +155,34 @@ export function PublishDialog({
               />
             </div>
             {pins.conflict && (
-              <div className={styles.notice} role="alert">
-                <p>
-                  Pinned 목록이 변경되었습니다. 본문은 유지됩니다. 최신 목록을
-                  사용하거나 내 순서·해제 변경을 반영한 뒤 확인해 주세요. 새로
-                  고정된 글은 유지하고 해제된 글은 제외합니다.
-                </p>
-                <div className={styles.recoveryActions}>
-                  {conflictChoices.map(([choice, label]) => (
-                    <button
-                      key={choice}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        pins.resolve(choice, fields.featured);
-                        onDirty();
-                        setMessage("");
-                        setFeedback(null);
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <Alert variant="warning">
+                <AlertIcon />
+                <AlertContent>
+                  <AlertTitle>Pinned 목록이 변경되었습니다</AlertTitle>
+                  <AlertDescription>
+                    본문은 유지됩니다. 최신 목록을 사용하거나 내 순서·해제
+                    변경을 반영한 뒤 확인해 주세요. 새로 고정된 글은 유지하고
+                    해제된 글은 제외합니다.
+                  </AlertDescription>
+                  <AlertAction>
+                    {conflictChoices.map(([choice, label]) => (
+                      <button
+                        key={choice}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          pins.resolve(choice, fields.featured);
+                          onDirty();
+                          setMessage("");
+                          setFeedback(null);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </AlertAction>
+                </AlertContent>
+              </Alert>
             )}
             <PinnedCards
               posts={[
@@ -197,7 +209,12 @@ export function PublishDialog({
             />
           </section>
           {!writable && publishMode && (
-            <p className={styles.notice}>현재 발행할 수 없습니다.</p>
+            <Alert variant="warning">
+              <AlertIcon />
+              <AlertContent>
+                <AlertDescription>현재 발행할 수 없습니다.</AlertDescription>
+              </AlertContent>
+            </Alert>
           )}
         </fieldset>
       </motion.div>

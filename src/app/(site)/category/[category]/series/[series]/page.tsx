@@ -78,7 +78,10 @@ export default async function SeriesPage({ params, searchParams }: Props) {
   if (page > 1 && !result.posts.length) notFound();
   return (
     <div className="page-shell">
-      <nav aria-label="현재 위치" className="mb-6 text-sm text-secondary">
+      <nav
+        aria-label="현재 위치"
+        className="mb-6 text-sm text-muted-foreground"
+      >
         <ol className="flex flex-wrap items-center gap-2">
           <li>
             <Link
@@ -110,9 +113,11 @@ export default async function SeriesPage({ params, searchParams }: Props) {
       </nav>
       <h1 className="page-title">{series.label}</h1>
       {series.description && (
-        <p className="mt-3 text-sm text-secondary">{series.description}</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {series.description}
+        </p>
       )}
-      <p className="mb-10 mt-4 text-sm text-secondary">
+      <p className="mb-10 mt-4 text-sm text-muted-foreground">
         {result.totalCount}개의 포스트
       </p>
       <PostListing

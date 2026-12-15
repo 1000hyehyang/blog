@@ -1,7 +1,12 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  AlertContent,
+  AlertIcon,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Pagination } from "@/components/ui/pagination";
 import type {
   Comment,
@@ -35,6 +40,7 @@ export function PostDiscussion({ postId }: { postId: string }) {
   const page = data?.page ?? 1;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const endpoint = `/api/posts/${encodeURIComponent(postId)}/discussion`;
   const [retry, setRetry] = useState(0);
@@ -47,8 +53,15 @@ export function PostDiscussion({ postId }: { postId: string }) {
         observer.disconnect();
         fetch(endpoint, { signal: controller.signal, cache: "no-store" })
           .then(async (response) => {
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.message);
+            const result = await response.json().catch(() => null);
+            if (!response.ok) {
+              setErrorStatus(response.status);
+              throw new Error(
+                result?.message ||
+                  "잠시 연결이 불안정해요. 조금 뒤 다시 시도해 주세요.",
+              );
+            }
+            setErrorStatus(null);
             setData(result);
             setNow(Date.now());
           })
@@ -57,7 +70,7 @@ export function PostDiscussion({ postId }: { postId: string }) {
               setError(
                 error instanceof Error
                   ? error.message
-                  : "댓글을 불러오지 못했습니다.",
+                  : "잠시 연결이 불안정해요. 조금 뒤 다시 시도해 주세요.",
               );
           });
       },
@@ -93,6 +106,7 @@ export function PostDiscussion({ postId }: { postId: string }) {
       if (!response.ok) {
         if (result.code === "POST_UNAVAILABLE") {
           setData(null);
+          setErrorStatus(response.status);
           setError(result.message);
         }
         throw new Error(result.message);
@@ -110,7 +124,11 @@ export function PostDiscussion({ postId }: { postId: string }) {
       await update(undefined, target);
       section.current?.scrollIntoView({ block: "start" });
     } catch (error) {
-      setError(error instanceof Error ? error.message : "요청에 실패했습니다.");
+      setError(
+        error instanceof Error
+          ? error.message
+          : "잠시 문제가 생겼어요. 다시 시도해 주세요.",
+      );
     }
   }
 
@@ -121,7 +139,7 @@ export function PostDiscussion({ postId }: { postId: string }) {
       setError(
         error instanceof Error
           ? error.message
-          : "좋아요를 저장하지 못했습니다.",
+          : "좋아요를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
     }
   }
@@ -152,20 +170,6 @@ export function PostDiscussion({ postId }: { postId: string }) {
             className="h-8 w-12 animate-pulse rounded-full bg-muted"
           />
         )}
-        {!data && error && (
-          <button
-            type="button"
-            aria-label="댓글 다시 불러오기"
-            title="댓글 다시 불러오기"
-            className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-muted"
-            onClick={() => {
-              setError("");
-              setRetry((value) => value + 1);
-            }}
-          >
-            <RefreshCw size={16} aria-hidden />
-          </button>
-        )}
         {data && (
           <LikeButton
             liked={data.liked}
@@ -175,10 +179,35 @@ export function PostDiscussion({ postId }: { postId: string }) {
           />
         )}
       </div>
+      {!data && error && (
+        <div className="py-12 text-center" role="alert">
+          <p className="section-label">{errorStatus ?? "ERROR"}</p>
+          <p className="mt-3 text-lg font-semibold tracking-tight">
+            {errorStatus === 404
+              ? "페이지를 찾을 수 없습니다"
+              : "댓글을 불러오지 못했습니다"}
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+          <button
+            type="button"
+            className="mt-6 inline-flex rounded-full border border-border px-5 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            onClick={() => {
+              setError("");
+              setErrorStatus(null);
+              setRetry((value) => value + 1);
+            }}
+          >
+            다시 시도
+          </button>
+        </div>
+      )}
       {data && error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
+        <Alert variant="destructive" className="mb-4">
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>{error}</AlertTitle>
+          </AlertContent>
+        </Alert>
       )}
       {!data && !error && <DiscussionFormSkeleton />}
       {data && (

@@ -427,7 +427,11 @@ export function PasswordPrompt({
       await confirm(password);
       close();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "요청에 실패했습니다.");
+      setError(
+        error instanceof Error
+          ? error.message
+          : "잠시 문제가 생겼어요. 다시 시도해 주세요.",
+      );
     }
   }
 

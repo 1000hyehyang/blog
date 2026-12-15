@@ -3,6 +3,12 @@
 import { useEditor } from "@tiptap/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Alert,
+  AlertContent,
+  AlertDescription,
+  AlertIcon,
+} from "@/components/ui/alert";
 import { getCategoryNavigation, siteConfig } from "@/config/site";
 import { IMAGE_UPLOAD_TYPES } from "@/config/images";
 import {
@@ -434,10 +440,15 @@ function LoadedPostEditor({
             />
           </label>
           {unsupported && (
-            <p className={styles.notice}>
-              이 글의 본문은 편집기에서 안전하게 수정할 수 없습니다. 제목과
-              태그는 수정할 수 있습니다.
-            </p>
+            <Alert variant="warning" className="mb-4">
+              <AlertIcon />
+              <AlertContent>
+                <AlertDescription>
+                  이 글의 본문은 편집기에서 안전하게 수정할 수 없습니다. 제목과
+                  태그는 수정할 수 있습니다.
+                </AlertDescription>
+              </AlertContent>
+            </Alert>
           )}
           <div className={styles.editor}>
             {editor ? (

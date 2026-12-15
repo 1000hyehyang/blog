@@ -14,7 +14,12 @@ import {
   getDiscussion,
   setLike,
 } from "@/infrastructure/postgres/discussion";
-import { createRateLimiter, isWriter, sameOrigin } from "@/lib/writer-auth";
+import {
+  createRateLimiter,
+  getClientIp,
+  isWriter,
+  sameOrigin,
+} from "@/lib/writer-auth";
 import { readLimitedResponseText } from "@/lib/limited-response";
 
 type Context = { params: Promise<{ postId: string }> };
@@ -27,12 +32,12 @@ const headers = { "Cache-Control": "private, no-store" };
 
 async function readAction(request: NextRequest) {
   if (!sameOrigin(request))
-    throw new DiscussionError("요청 출처를 확인할 수 없습니다.", 403);
+    throw new DiscussionError("올바른 페이지에서 다시 시도해 주세요.", 403);
   if (
     request.headers.get("content-type")?.split(";")[0].trim() !==
     "application/json"
   )
-    throw new DiscussionError("JSON 요청이 필요합니다.", 415);
+    throw new DiscussionError("요청 형식이 올바르지 않아요.", 415);
   try {
     const text = await readLimitedResponseText(
       new Response(request.body, { headers: request.headers }),
@@ -41,7 +46,7 @@ async function readAction(request: NextRequest) {
     return actionSchema.parse(JSON.parse(text));
   } catch {
     throw new DiscussionError(
-      `입력값과 프로필을 확인해 주세요. 닉네임은 1~${NICKNAME_MAX_LENGTH}자, 비밀번호는 ${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자입니다.`,
+      `입력 내용을 확인해 주세요. 닉네임은 1~${NICKNAME_MAX_LENGTH}자, 비밀번호는 ${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자까지 가능해요.`,
       400,
     );
   }
@@ -70,7 +75,7 @@ async function handle(request: NextRequest, { params }: Context) {
             : allowPassword;
       if (!allowed(request))
         throw new DiscussionError(
-          "요청이 많습니다. 1분 후 다시 시도해 주세요.",
+          "요청이 너무 빨라요. 1분 뒤에 다시 시도해 주세요.",
           429,
         );
     }
@@ -78,7 +83,7 @@ async function handle(request: NextRequest, { params }: Context) {
       return NextResponse.json(
         {
           code: "POST_UNAVAILABLE",
-          message: "공개된 게시글을 찾을 수 없습니다.",
+          message: "삭제되었거나 비공개로 전환된 글이에요.",
         },
         { status: 404, headers },
       );
@@ -87,7 +92,7 @@ async function handle(request: NextRequest, { params }: Context) {
     const known = cookie && /^[a-f0-9]{64}$/.test(cookie);
     if (!known && action?.action === "like")
       throw new DiscussionError(
-        "좋아요를 누르려면 쿠키를 허용하고 새로고침해 주세요.",
+        "좋아요를 남기려면 쿠키를 허용한 뒤 새로고침해 주세요.",
         400,
       );
     const token = known ? cookie : randomBytes(32).toString("hex");
@@ -103,7 +108,12 @@ async function handle(request: NextRequest, { params }: Context) {
       if (action.action === "like") {
         changed = await setLike(postId, visitor, action.liked);
       } else {
-        const revealed = await changeComment(postId, action, admin);
+        const revealed = await changeComment(
+          postId,
+          action,
+          admin,
+          getClientIp(request),
+        );
         if (revealed) return NextResponse.json(revealed, { headers });
         if (action.action === "create" && !action.parentId) currentPage = 1;
       }
@@ -132,8 +142,7 @@ async function handle(request: NextRequest, { params }: Context) {
     });
     return NextResponse.json(
       {
-        message:
-          "지금은 댓글과 좋아요를 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "잠시 연결이 불안정해요. 조금 뒤 다시 시도해 주세요.",
       },
       { status: 503, headers },
     );

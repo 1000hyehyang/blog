@@ -30,6 +30,9 @@ test("discussion API masks bodies, enforces ownership, depth and post scope and 
   };
   expect((await send({ ...create, admin: true })).status()).toBe(400);
   expect((await send({ ...create, password: undefined })).status()).toBe(400);
+  expect(
+    (await send({ ...create, website: "https://spam.example" })).status(),
+  ).toBe(400);
   const tooLong = await send({ ...create, nickname: create.nickname + "님" });
   expect(tooLong.status()).toBe(400);
   expect((await tooLong.json()).message).toContain("닉네임은 1~10자");
@@ -51,13 +54,16 @@ test("discussion API masks bodies, enforces ownership, depth and post scope and 
   ).toBe(403);
   const created = await send(create);
   expect(created.status(), await created.text()).toBe(200);
+  expect((await send(create)).status()).toBe(409);
   expect(created.headers()["cache-control"]).toContain("no-store");
   // The standalone HTTP client won't replay Secure cookies on loopback HTTP.
   const visitor = created.headers()["set-cookie"];
   expect(visitor).toContain("HttpOnly");
   if (testSessionSecure) expect(visitor).toContain("Secure");
   const visitorHeaders = { ...headers, cookie: visitor.split(";")[0] };
-  expect(await created.text()).not.toMatch(/Private text|scrypt|password/);
+  expect(await created.text()).not.toMatch(
+    /Private text|scrypt|password|author_ip|192\.0\.2\./,
+  );
   const [parent] = (await created.json()).comments;
   expect(parent).toMatchObject({ body: null, secret: true, admin: false });
   const id = parent.id;

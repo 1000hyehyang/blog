@@ -1,6 +1,12 @@
 import { LockKeyhole, MessageCircle, UserRound } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+import {
+  Alert,
+  AlertContent,
+  AlertIcon,
+  AlertTitle,
+} from "@/components/ui/alert";
 import type { Comment, CommentAccess } from "@/domain/discussion";
 import { Face } from "./avatar";
 import { CommentForm, type Controls, type EditDraft } from "./comment-form";
@@ -55,7 +61,8 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
       id: comment.id,
       password,
     });
-    if (!access) throw new Error("댓글을 불러오지 못했습니다.");
+    if (!access)
+      throw new Error("댓글을 불러오지 못했어요. 다시 시도해 주세요.");
     if (prompt?.action === "edit") setEditor(access);
     else setOpened({ comment, access });
   }
@@ -67,7 +74,9 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
       await controls.submit({ action: "delete", id: comment.id });
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "댓글을 삭제할 수 없습니다.",
+        error instanceof Error
+          ? error.message
+          : "댓글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
     }
   }
@@ -177,9 +186,12 @@ export function CommentItem({ comment, replyCount, now, ...controls }: Props) {
           </div>
         )}
         {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
+          <Alert variant="destructive" className="mt-2">
+            <AlertIcon />
+            <AlertContent>
+              <AlertTitle>{error}</AlertTitle>
+            </AlertContent>
+          </Alert>
         )}
       </div>
       {prompt && !comment.deleted && (

@@ -4,6 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Home, LogOut, UserRound } from "lucide-react";
+import {
+  Alert,
+  AlertContent,
+  AlertIcon,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { siteConfig } from "@/config/site";
 import { routes } from "@/lib/routes";
 import styles from "./writer.module.css";
@@ -34,29 +40,40 @@ export function WriterHeader({
     }
   }
   return (
-    <header className={styles.topbar}>
-      <Link href="/manage" className={styles.brand}>
-        {siteConfig.shortName}
-        <span>STUDIO</span>
-      </Link>
-      {children && <div className={styles.toolbarSlot}>{children}</div>}
-      <nav className={styles.account} aria-label="관리자 메뉴">
-        <span className={styles.identity}>
-          <UserRound size={16} aria-hidden="true" />
-          {siteConfig.author.name}
-        </span>
-        <IconLink
-          href={routes.home}
-          label="블로그 홈"
-          className={styles.homeLink}
-        >
-          <Home size={17} aria-hidden="true" />
-        </IconLink>
-        <IconButton label="로그아웃" disabled={busy} onClick={logout}>
-          <LogOut size={17} />
-        </IconButton>
-      </nav>
-      {error && <p role="alert">{error}</p>}
-    </header>
+    <>
+      <header className={styles.topbar}>
+        <Link href="/manage" className={styles.brand}>
+          {siteConfig.shortName}
+          <span>STUDIO</span>
+        </Link>
+        {children && <div className={styles.toolbarSlot}>{children}</div>}
+        <nav className={styles.account} aria-label="관리자 메뉴">
+          <span className={styles.identity}>
+            <UserRound size={16} aria-hidden="true" />
+            {siteConfig.author.name}
+          </span>
+          <IconLink
+            href={routes.home}
+            label="블로그 홈"
+            className={styles.homeLink}
+          >
+            <Home size={17} aria-hidden="true" />
+          </IconLink>
+          <IconButton label="로그아웃" disabled={busy} onClick={logout}>
+            <LogOut size={17} />
+          </IconButton>
+        </nav>
+      </header>
+      {error && (
+        <div className="mx-auto w-[min(calc(100%-3rem),var(--container-width))] pt-4">
+          <Alert variant="destructive">
+            <AlertIcon />
+            <AlertContent>
+              <AlertTitle>{error}</AlertTitle>
+            </AlertContent>
+          </Alert>
+        </div>
+      )}
+    </>
   );
 }

@@ -52,6 +52,7 @@ export const actionSchema = z.discriminatedUnion("action", [
     parentId: z.uuid().nullable(),
     avatar,
     password: password.optional(),
+    website: z.string().max(0).optional(),
     ...content,
   }),
   z

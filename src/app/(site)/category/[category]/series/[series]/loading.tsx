@@ -42,9 +42,9 @@ function SeriesSkeleton({
     >
       <div className="mb-6 flex items-center gap-2" aria-hidden="true">
         <div className="h-5 w-12 rounded bg-muted" />
-        <span className="text-sm text-secondary">/</span>
+        <span className="text-sm text-muted-foreground">/</span>
         <div className="h-5 w-10 rounded bg-muted" />
-        <span className="text-sm text-secondary">/</span>
+        <span className="text-sm text-muted-foreground">/</span>
         <div className="h-5 w-20 rounded bg-muted" />
       </div>
       <div

@@ -1,5 +1,6 @@
 "use client";
 
+import ContentError from "@/components/layout/content-error";
 import { WriterHeader } from "@/features/write/writer-header";
 import styles from "@/features/write/writer.module.css";
 
@@ -12,14 +13,11 @@ export default function ManageError({
   return (
     <div className={styles.writer}>
       <WriterHeader />
-      <section className={styles.management}>
-        <div className={styles.emptyState}>
-          <h1>글 목록을 불러오지 못했습니다.</h1>
-          <button type="button" onClick={reset}>
-            다시 시도
-          </button>
-        </div>
-      </section>
+      <ContentError
+        reset={reset}
+        title="글 목록을 불러오지 못했습니다"
+        description="잠시 후 다시 시도해 주세요."
+      />
     </div>
   );
 }

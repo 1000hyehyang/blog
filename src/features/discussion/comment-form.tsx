@@ -1,6 +1,12 @@
 import { LockKeyhole, LockKeyholeOpen } from "lucide-react";
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
+import {
+  Alert,
+  AlertContent,
+  AlertIcon,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { defaultAvatar } from "@/domain/avatar";
 import {
   COMMENT_BODY_MAX_LENGTH,
@@ -54,7 +60,7 @@ export function CommentForm(props: FormProps) {
     if (busy) return;
     const form = event.currentTarget;
     setError("");
-    if (!body.trim()) return setError("내용을 입력해 주세요.");
+    if (!body.trim()) return setError("댓글 내용을 입력해 주세요.");
     try {
       if (mode === "edit") {
         const { editToken } = props.access;
@@ -81,12 +87,14 @@ export function CommentForm(props: FormProps) {
           (!password || password.trim().length < PASSWORD_MIN_LENGTH)
         )
           return setError(
-            `비밀번호는 앞뒤 공백을 제외하고 ${PASSWORD_MIN_LENGTH}자 이상 입력해 주세요.`,
+            `비밀번호는 공백 제외 ${PASSWORD_MIN_LENGTH}자 이상 입력해 주세요.`,
           );
+        const website = admin ? "" : String(data.get("website") ?? "");
         await submit({
           action: "create",
           nickname,
           ...(password !== undefined && { password }),
+          ...(website && { website }),
           secret,
           body,
           avatar,
@@ -99,7 +107,11 @@ export function CommentForm(props: FormProps) {
         form.reset();
       } else props.close();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "요청에 실패했습니다.");
+      setError(
+        error instanceof Error
+          ? error.message
+          : "잠시 문제가 생겼어요. 다시 시도해 주세요.",
+      );
     }
   }
 
@@ -151,6 +163,14 @@ export function CommentForm(props: FormProps) {
                   autoComplete="new-password"
                   required
                 />
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className={styles.honeypot}
+                />
               </>
             )}
           </div>
@@ -200,9 +220,12 @@ export function CommentForm(props: FormProps) {
           </div>
         </div>
         {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
+          <Alert variant="destructive" className="mt-3">
+            <AlertIcon />
+            <AlertContent>
+              <AlertTitle>{error}</AlertTitle>
+            </AlertContent>
+          </Alert>
         )}
       </fieldset>
     </form>

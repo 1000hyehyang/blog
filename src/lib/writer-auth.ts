@@ -92,18 +92,23 @@ export async function isWriter() {
   return verifyWriterSession((await cookies()).get(SESSION_COOKIE)?.value);
 }
 
+export function getClientIp(request: Request): string | null {
+  const trustedProxy =
+    process.env.VERCEL === "1" || process.env.WRITE_TRUST_PROXY === "1";
+  const address = trustedProxy
+    ? request.headers.get("x-forwarded-for")?.trim()
+    : "127.0.0.1";
+  if (!address || address.includes("%") || !isIP(address)) return null;
+  return address.includes(":")
+    ? new URL(`http://[${address}]`).hostname
+    : address;
+}
+
 export function createRateLimiter(limit: number) {
   const attempts = new Map<string, { count: number; resetAt: number }>();
   return function allowAttempt(request: Request, now = Date.now()) {
-    const trustedProxy =
-      process.env.VERCEL === "1" || process.env.WRITE_TRUST_PROXY === "1";
-    const address = trustedProxy
-      ? request.headers.get("x-forwarded-for")?.trim()
-      : "127.0.0.1";
-    if (!address || address.includes("%") || !isIP(address)) return false;
-    const key = address.includes(":")
-      ? new URL(`http://[${address}]`).hostname
-      : address;
+    const key = getClientIp(request);
+    if (!key) return false;
     let attempt = attempts.get(key);
     if (!attempt || now >= attempt.resetAt) {
       if (attempts.size >= 10_000) {

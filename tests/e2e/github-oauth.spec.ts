@@ -41,7 +41,7 @@ for (const scenario of ["wrong-owner", "cancelled"] as const) {
     await page.goto("/write?slug=post-1");
     await page.getByRole("button", { name: "GitHub로 로그인" }).click();
     await expect(page.locator("#login-error")).toContainText(
-      "GitHub 로그인을 완료하지 못했습니다.",
+      "허용된 GitHub 계정으로 다시 로그인해 주세요.",
     );
     expect(new URL(page.url()).searchParams.get("next")).toBe(
       "/write?slug=post-1",

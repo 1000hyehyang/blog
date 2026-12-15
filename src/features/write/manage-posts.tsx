@@ -15,6 +15,14 @@ import {
 import { DamagedDrafts } from "./damaged-drafts";
 import { deletePostRequest } from "./post-api";
 import { Plus, Pencil, Trash2 } from "lucide-react";
+import {
+  Alert,
+  AlertAction,
+  AlertContent,
+  AlertDescription,
+  AlertIcon,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Pagination } from "@/components/ui/pagination";
 import type { FilePost } from "@/lib/content/post-file";
 import { formatNumericDate, resolvePostPublishedAt } from "@/lib/content";
@@ -168,13 +176,20 @@ export function ManagePosts({
   return (
     <section className={styles.management}>
       {unavailable && (
-        <p role="status" className={styles.notice}>
-          서버 글 목록을 불러오지 못했습니다. 임시 저장 글은 계속 관리할 수
-          있습니다.{" "}
-          <button type="button" onClick={() => router.refresh()}>
-            다시 시도
-          </button>
-        </p>
+        <Alert variant="warning" role="status" className="mb-6">
+          <AlertIcon />
+          <AlertContent>
+            <AlertDescription>
+              서버 글 목록을 불러오지 못했습니다. 임시 저장 글은 계속 관리할 수
+              있습니다.
+            </AlertDescription>
+            <AlertAction>
+              <button type="button" onClick={() => router.refresh()}>
+                다시 시도
+              </button>
+            </AlertAction>
+          </AlertContent>
+        </Alert>
       )}
       <div className={styles.managementHeading}>
         <h1>
@@ -239,7 +254,14 @@ export function ManagePosts({
           }}
         />
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <Alert variant="destructive" className="mb-4">
+          <AlertIcon />
+          <AlertContent>
+            <AlertTitle>{error}</AlertTitle>
+          </AlertContent>
+        </Alert>
+      )}
       {tab === "drafts" && <DamagedDrafts drafts={damaged} />}
       {filtered.length > 0 && (
         <div className={styles.managementSelection}>

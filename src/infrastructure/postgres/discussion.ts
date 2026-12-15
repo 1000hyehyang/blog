@@ -73,7 +73,7 @@ export async function setLike(postId: string, visitor: Buffer, liked: boolean) {
 }
 
 function missing() {
-  return new DiscussionError("댓글이 없거나 이미 삭제되었습니다.", 404);
+  return new DiscussionError("이미 삭제되었거나 찾을 수 없는 댓글이에요.", 404);
 }
 
 async function removeComment(
@@ -100,7 +100,7 @@ async function removeComment(
       const removed = await client.query(
         `
         UPDATE post_comments SET deleted_at=now(),nickname=NULL,avatar=NULL,body=NULL,
-          password_hash=NULL,is_admin=false,is_secret=false,updated_at=NULL
+          password_hash=NULL,author_ip=NULL,is_admin=false,is_secret=false,updated_at=NULL
         WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL`,
         [postId, id],
       );
@@ -124,6 +124,7 @@ export async function changeComment(
   postId: string,
   action: Exclude<DiscussionAction, { action: "like" }>,
   admin: boolean,
+  authorIp: string | null = null,
 ) {
   const db = database();
   if (action.action === "create") {
@@ -132,13 +133,36 @@ export async function changeComment(
         `비밀번호는 ${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자로 입력해 주세요.`,
         400,
       );
+    if (action.parentId) {
+      const parent = await db.query(
+        `SELECT 1 FROM post_comments
+         WHERE post_id=$1 AND id=$2 AND parent_id IS NULL AND deleted_at IS NULL`,
+        [postId, action.parentId],
+      );
+      if (!parent.rowCount)
+        throw new DiscussionError("답글을 달 원본 댓글을 찾을 수 없어요.", 404);
+    }
+    if (!admin) {
+      const duplicate = await db.query(
+        `SELECT 1 FROM post_comments
+         WHERE post_id=$1 AND deleted_at IS NULL AND NOT is_admin
+           AND body=$2 AND created_at > now() - interval '5 minutes'
+         LIMIT 1`,
+        [postId, action.body],
+      );
+      if (duplicate.rowCount)
+        throw new DiscussionError(
+          "방금 남긴 댓글과 같은 내용이에요. 잠시 후 다시 작성해 주세요.",
+          409,
+        );
+    }
     const hash = action.password
       ? await hashPassword(action.password)
       : "admin-only";
     const result = await db.query(
       `
-      INSERT INTO post_comments(post_id,parent_id,nickname,password_hash,avatar,body,is_secret,is_admin)
-      SELECT $1,$2,$3,$4,$5,$6,$7,$8
+      INSERT INTO post_comments(post_id,parent_id,nickname,password_hash,avatar,body,author_ip,is_secret,is_admin)
+      SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9
       WHERE $2::uuid IS NULL OR EXISTS (
         SELECT FROM post_comments WHERE post_id=$1 AND id=$2 AND parent_id IS NULL
           AND deleted_at IS NULL FOR UPDATE
@@ -150,12 +174,18 @@ export async function changeComment(
         hash,
         action.avatar,
         action.body,
+        admin ? null : authorIp,
         action.secret,
         admin,
       ],
     );
     if (!result.rowCount)
-      throw new DiscussionError("답글을 달 수 있는 원본 댓글이 없습니다.", 404);
+      throw new DiscussionError("답글을 달 원본 댓글을 찾을 수 없어요.", 404);
+    await db.query(
+      `UPDATE post_comments
+       SET author_ip=NULL
+       WHERE author_ip IS NOT NULL AND created_at < now() - interval '6 months'`,
+    );
     return;
   }
   const params = [postId, action.id];
@@ -173,7 +203,10 @@ export async function changeComment(
   const adminOwned = admin && comment.is_admin;
   if (action.action === "edit" && action.editToken) {
     if (!verifyEditToken(action.id, comment.password_hash, action.editToken))
-      throw new DiscussionError("비밀번호를 다시 확인해 주세요.", 403);
+      throw new DiscussionError(
+        "수정할 수 있는 시간이 지났어요. 비밀번호를 다시 입력해 주세요.",
+        403,
+      );
   } else if (
     !(admin && action.action === "delete") &&
     !(adminOwned && action.action === "edit")
@@ -188,7 +221,7 @@ export async function changeComment(
     await removeComment(postId, action.id, comment.parent_id);
   } else if (action.action === "edit") {
     if (comment.is_admin && !admin)
-      throw new DiscussionError("관리자 로그인이 필요합니다.", 403);
+      throw new DiscussionError("관리자 로그인이 필요해요.", 403);
     const result = await db.query(
       "UPDATE post_comments SET body=$3,is_secret=$4,updated_at=now() WHERE post_id=$1 AND id=$2 AND deleted_at IS NULL",
       [...params, action.body, action.secret],
