@@ -130,7 +130,7 @@ async function handle(request: NextRequest, { params }: Context) {
               await notifyCommentToDiscord({
                 ...notification,
                 postTitle: post?.title ?? postId,
-                postSlug: post?.slug ?? postId,
+                postId: post?.id ?? postId,
               });
             });
           }

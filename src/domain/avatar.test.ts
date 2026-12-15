@@ -43,7 +43,7 @@ it("only accepts the supported parts and a single like state", () => {
   for (const patch of [
     { eyes: "none" },
     { hair: "hair-999" },
-    { skin: "skin-3" },
+    { skin: "skin-999" },
     { hat: "none" },
     { mouth: "../file" },
     { faceItem: "hair_item-1" },

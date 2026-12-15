@@ -1,5 +1,6 @@
 import "server-only";
 import { siteConfig } from "@/config/site";
+import { routes } from "@/lib/routes";
 
 const DISCORD_WEBHOOK_URL_PATTERN =
   /^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/;
@@ -11,7 +12,7 @@ const SECRET_COLOR = 0x6b7280;
 
 export type CommentNotification = {
   postTitle: string;
-  postSlug: string;
+  postId: string;
   nickname: string;
   body: string;
   secret: boolean;
@@ -28,7 +29,7 @@ function commentLabel(secret: boolean, isReply: boolean) {
 }
 
 export function buildCommentNotificationPayload(input: CommentNotification) {
-  const postUrl = `${siteConfig.url}/${encodeURIComponent(input.postSlug)}#comments-title`;
+  const postUrl = `${siteConfig.url}${routes.post(input.postId)}#comments-title`;
   const title = truncate(
     `${input.nickname.trim() || "방문자"}님이 ${commentLabel(input.secret, input.isReply)}을 달았습니다`,
     MAX_TITLE_LENGTH,
@@ -38,7 +39,7 @@ export function buildCommentNotificationPayload(input: CommentNotification) {
     MAX_PREVIEW_LENGTH,
   );
   const postTitle = truncate(
-    input.postTitle.trim() || input.postSlug,
+    input.postTitle.trim() || input.postId,
     MAX_TITLE_LENGTH,
   );
 

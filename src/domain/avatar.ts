@@ -1,5 +1,5 @@
 export const avatarParts = {
-  skin: ["skin-0", "skin-1", "skin-2"],
+  skin: ["skin-0", "skin-1", "skin-2", "skin-3"],
   eyes: Array.from(
     { length: 18 },
     (_, i) => `eye-${Math.floor(i / 2)}-${i % 2}`,

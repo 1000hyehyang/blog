@@ -18,7 +18,7 @@ describe("buildCommentNotificationPayload", () => {
   it("formats regular comment notification with title, preview, post title, and link", () => {
     const payload = buildCommentNotificationPayload({
       postTitle: "Next.js 블로그 개발기",
-      postSlug: "nextjs-blog",
+      postId: "article-id",
       nickname: "천혜향",
       body: "잘 읽고 갑니다!",
       secret: false,
@@ -34,7 +34,7 @@ describe("buildCommentNotificationPayload", () => {
         { name: "게시글", value: "Next.js 블로그 개발기" },
         {
           name: "게시글 링크",
-          value: expect.stringMatching(/\/nextjs-blog#comments-title$/),
+          value: expect.stringMatching(/\/article-id#comments-title$/),
         },
       ],
     });
@@ -44,7 +44,7 @@ describe("buildCommentNotificationPayload", () => {
   it("formats secret reply title and truncates long previews", () => {
     const payload = buildCommentNotificationPayload({
       postTitle: "비밀 질문 글",
-      postSlug: "secret-post",
+      postId: "secret-post-id",
       nickname: "고양이",
       body: `@everyone ${"가".repeat(600)}`,
       secret: true,
@@ -66,7 +66,7 @@ describe("notifyCommentToDiscord", () => {
     expect(
       await notifyCommentToDiscord({
         postTitle: "테스트 글",
-        postSlug: "test-post",
+        postId: "test-post-id",
         nickname: "방문자",
         body: "안녕하세요",
         secret: false,
@@ -84,7 +84,7 @@ describe("notifyCommentToDiscord", () => {
       await notifyCommentToDiscord(
         {
           postTitle: "테스트 글",
-          postSlug: "test-post",
+          postId: "test-post-id",
           nickname: "방문자",
           body: "안녕하세요",
           secret: false,
@@ -105,7 +105,7 @@ describe("notifyCommentToDiscord", () => {
 
     const sent = await notifyCommentToDiscord({
       postTitle: "테스트 글",
-      postSlug: "test-post",
+      postId: "test-post-id",
       nickname: "고양이",
       body: "반갑습니다",
       secret: false,
@@ -129,7 +129,7 @@ describe("notifyCommentToDiscord", () => {
       await notifyCommentToDiscord(
         {
           postTitle: "테스트 글",
-          postSlug: "test-post",
+          postId: "test-post-id",
           nickname: "방문자",
           body: "내용",
           secret: false,
