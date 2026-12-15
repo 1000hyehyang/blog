@@ -28,6 +28,7 @@ export default defineConfig({
         CONTENT_SOURCE: "local",
         LOCAL_CONTENT_PATH: "tests/fixtures/posts",
         GITHUB_TOKEN: "",
+        DISCORD_COMMENT_WEBHOOK_URL: "",
         WRITE_GITHUB_CLIENT_ID: testClientId,
         WRITE_GITHUB_CLIENT_SECRET: testClientSecret,
         WRITE_GITHUB_USER_ID: testGitHubUserId,

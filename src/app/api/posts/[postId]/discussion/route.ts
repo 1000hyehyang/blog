@@ -1,13 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import { revalidateTag } from "next/cache";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import {
   NICKNAME_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from "@/domain/comment-limits";
 import { actionSchema } from "@/domain/discussion";
-import { isPostPublic } from "@/infrastructure/github/posts";
+import { getPostSummary, isPostPublic } from "@/infrastructure/github/posts";
+import { notifyCommentToDiscord } from "@/infrastructure/notifications/discord";
 import {
   changeComment,
   DiscussionError,
@@ -115,7 +116,25 @@ async function handle(request: NextRequest, { params }: Context) {
           getClientIp(request),
         );
         if (revealed) return NextResponse.json(revealed, { headers });
-        if (action.action === "create" && !action.parentId) currentPage = 1;
+        if (action.action === "create") {
+          if (!action.parentId) currentPage = 1;
+          if (!admin) {
+            const notification = {
+              nickname: action.nickname,
+              body: action.body,
+              secret: action.secret,
+              isReply: action.parentId !== null,
+            };
+            after(async () => {
+              const post = await getPostSummary(postId).catch(() => null);
+              await notifyCommentToDiscord({
+                ...notification,
+                postTitle: post?.title ?? postId,
+                postSlug: post?.slug ?? postId,
+              });
+            });
+          }
+        }
       }
       if (changed) revalidateTag(`discussion:${postId}`, { expire: 0 });
     }
