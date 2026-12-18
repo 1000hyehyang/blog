@@ -144,17 +144,17 @@ export async function savePost(
         id: previous?.post.id ?? null,
       },
     );
-  const now = new Date().toISOString();
+  const edit = applyPostEdit(previous?.post ?? null, fields, {
+    slug,
+    id:
+      previous?.post.id ??
+      z.object({ id: z.uuid().optional() }).parse(input).id ??
+      randomUUID(),
+    now: new Date().toISOString(),
+    categoryName: navigation?.label ?? fields.category.name,
+  });
   const post: FilePost = {
-    ...applyPostEdit(previous?.post ?? null, fields, {
-      slug,
-      id:
-        previous?.post.id ??
-        z.object({ id: z.uuid().optional() }).parse(input).id ??
-        randomUUID(),
-      now,
-      categoryName: navigation?.label ?? fields.category.name,
-    }),
+    ...edit.post,
     excerpt: createExcerpt(fields.body),
   };
   const state = await snapshot(ref);
@@ -210,6 +210,7 @@ export async function savePost(
   return {
     post,
     sha: blobSha(serializePostFile(post)),
+    publicChanged: edit.publicChanged,
   };
 }
 export async function deletePost(slug: string, sha: string) {
@@ -230,6 +231,7 @@ export async function deletePost(slug: string, sha: string) {
     [...index.removed, `content/posts/${slug}.md`],
     `Delete post and index: ${slug}`,
   );
+  return previous.post;
 }
 export async function rebuildPostIndex(source: {
   ref: string;

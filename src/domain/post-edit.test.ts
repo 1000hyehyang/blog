@@ -27,7 +27,7 @@ const options = {
 };
 
 it("preserves identity and publication history across drafts, publishing and republishing", () => {
-  const draft = applyPostEdit(null, fields, options);
+  const { post: draft } = applyPostEdit(null, fields, options);
   expect(draft).toMatchObject({
     id: "new-id",
     createdAt: options.now,
@@ -36,7 +36,7 @@ it("preserves identity and publication history across drafts, publishing and rep
     commentsCount: 0,
     reactionsCount: 0,
   });
-  const published = applyPostEdit(
+  const { post: published } = applyPostEdit(
     previous,
     { ...fields, published: true },
     options,
@@ -50,7 +50,7 @@ it("preserves identity and publication history across drafts, publishing and rep
     reactionsCount: 3,
   });
   const later = { ...options, now: "2026-03-01T00:00:00.000Z" };
-  const edited = applyPostEdit(
+  const { post: edited } = applyPostEdit(
     published,
     { ...fields, body: "Edited body" },
     later,
@@ -61,14 +61,14 @@ it("preserves identity and publication history across drafts, publishing and rep
       edited,
       { ...fields, body: "Edited body", published: true },
       options,
-    ),
+    ).post,
   ).toMatchObject({
     publishedAt: published.publishedAt,
     lastEditedAt: later.now,
   });
   const postWithoutPublicationDate = { ...previous, publishedAt: undefined };
   expect(
-    applyPostEdit(postWithoutPublicationDate, fields, options).publishedAt,
+    applyPostEdit(postWithoutPublicationDate, fields, options).post.publishedAt,
   ).toBe(previous.createdAt);
 });
 
@@ -78,25 +78,19 @@ it("only marks content edits and compares structured values without changing the
     published: true,
     publishedAt: previous.createdAt,
   };
-  expect(
+  const unchanged = { contentChanged: false, post: { lastEditedAt: null } };
+  const changed = { contentChanged: true, post: { lastEditedAt: options.now } };
+  const edit = (changes: Partial<typeof fields>) =>
     applyPostEdit(
       published,
-      { ...fields, published: true, featured: true, featuredOrder: 2 },
+      { ...fields, published: true, ...changes },
       options,
-    ).lastEditedAt,
-  ).toBeNull();
-  expect(
-    applyPostEdit(published, { ...fields, tags: [...fields.tags] }, options)
-      .lastEditedAt,
-  ).toBeNull();
-  expect(
-    applyPostEdit(published, { ...fields, tags: ["two", "one"] }, options)
-      .lastEditedAt,
-  ).toBe(options.now);
-  expect(
-    applyPostEdit(published, { ...fields, galleryImage: { src: "" } }, options)
-      .lastEditedAt,
-  ).toBe(options.now);
+    );
+
+  expect(edit({ featured: true, featuredOrder: 2 })).toMatchObject(unchanged);
+  expect(edit({ tags: [...fields.tags] })).toMatchObject(unchanged);
+  expect(edit({ tags: ["two", "one"] })).toMatchObject(changed);
+  expect(edit({ galleryImage: { src: "" } })).toMatchObject(changed);
   expect(previous.lastEditedAt).toBeNull();
   expect(fields).not.toHaveProperty("publishedAt");
 });
@@ -114,4 +108,43 @@ it("keeps publication validation messages and allows incomplete private drafts",
       { slug: "life-updates" },
     ]),
   ).toBeNull();
+});
+
+it("tracks public visibility changes for search index notifications", () => {
+  const published = {
+    ...previous,
+    published: true,
+    publishedAt: previous.createdAt,
+  };
+
+  expect(applyPostEdit(null, fields, options).publicChanged).toBe(false);
+  expect(
+    applyPostEdit(previous, { ...fields, body: "Draft edit" }, options)
+      .publicChanged,
+  ).toBe(false);
+  expect(
+    applyPostEdit(null, { ...fields, published: true }, options).publicChanged,
+  ).toBe(true);
+  expect(
+    applyPostEdit(previous, { ...fields, published: true }, options)
+      .publicChanged,
+  ).toBe(true);
+  expect(
+    applyPostEdit(published, { ...fields, published: false }, options)
+      .publicChanged,
+  ).toBe(true);
+  expect(
+    applyPostEdit(
+      published,
+      { ...fields, published: true, featured: true, featuredOrder: 1 },
+      options,
+    ).publicChanged,
+  ).toBe(false);
+  expect(
+    applyPostEdit(
+      published,
+      { ...fields, published: true, title: "Updated Title" },
+      options,
+    ).publicChanged,
+  ).toBe(true);
 });

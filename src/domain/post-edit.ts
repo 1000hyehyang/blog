@@ -35,7 +35,7 @@ export function applyPostEdit(
     now: string;
     categoryName: string;
   },
-): StoredPost {
+) {
   const publishedAt = previous
     ? previous.publishedAt === undefined
       ? previous.createdAt
@@ -55,11 +55,13 @@ export function applyPostEdit(
     publishedAt: publishedAt ?? (fields.published ? now : null),
     lastEditedAt: previous?.lastEditedAt ?? null,
   };
-  if (
-    previous &&
-    contentFields.some((key) => !isDeepStrictEqual(previous[key], post[key]))
-  )
-    post.lastEditedAt = now;
+  const contentChanged =
+    !previous ||
+    contentFields.some((key) => !isDeepStrictEqual(previous[key], post[key]));
+  const wasPublished = Boolean(previous?.published);
+  const publicChanged =
+    wasPublished !== post.published || (post.published && contentChanged);
+  if (previous && contentChanged) post.lastEditedAt = now;
   if (!publishedAt && fields.published) post.lastEditedAt = null;
-  return post;
+  return { post, contentChanged, publicChanged };
 }

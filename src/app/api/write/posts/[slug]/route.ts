@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { deletePost, savePost } from "@/infrastructure/github/post-mutations";
+import { notifyIndexNow } from "@/infrastructure/indexnow";
 import { slugSchema } from "@/lib/content/post-file";
 import { pinnedOrderSchema } from "@/domain/pinned-posts";
 import {
@@ -56,6 +57,7 @@ export async function PUT(request: Request, context: Context) {
       );
     const result = await savePost(slug, post, sha, pinned);
     invalidatePosts();
+    if (result.publicChanged) notifyIndexNow(result.post.id);
     return { post: { ...result.post, body: undefined }, sha: result.sha };
   });
 }
@@ -65,8 +67,9 @@ export async function DELETE(request: Request, context: Context) {
     const { sha } = z
       .object({ sha: version })
       .parse(await readWriterJson(request, 4096));
-    await deletePost(slug, sha);
+    const deleted = await deletePost(slug, sha);
     invalidatePosts();
+    if (deleted.published) notifyIndexNow(deleted.id);
     return { deleted: true };
   });
 }
