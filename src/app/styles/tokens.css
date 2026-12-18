@@ -18,6 +18,7 @@
   --prose-foreground: oklch(0.3 0 0);
   --border: oklch(0.922 0 0);
   --ring: var(--subtle-foreground);
+  --focus-ring: transparent;
 
   /* Code & selection */
   --code-block-background: #f3f4f6;
@@ -87,6 +88,10 @@
   --ripple-color: color-mix(in oklab, var(--accent) 16%, transparent);
 }
 
+html[data-input-modality="keyboard"] {
+  --focus-ring: var(--ring);
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -104,7 +109,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-subtle-foreground: var(--subtle-foreground);
   --color-border: var(--border);
-  --color-ring: var(--ring);
+  --color-ring: var(--focus-ring);
   --font-sans: var(--font-family);
   --font-mono: var(--font-family-code);
 }

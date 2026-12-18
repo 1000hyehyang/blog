@@ -27,16 +27,14 @@ export function WriterLogin({
   );
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
-  const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (configured && hydrated) button.current?.focus();
     function restore() {
       pending.current = false;
       setBusy(false);
     }
     window.addEventListener("pageshow", restore);
     return () => window.removeEventListener("pageshow", restore);
-  }, [configured, hydrated]);
+  }, []);
   async function login() {
     if (!configured || pending.current) return;
     pending.current = true;
@@ -64,7 +62,6 @@ export function WriterLogin({
       );
       setBusy(false);
       pending.current = false;
-      requestAnimationFrame(() => button.current?.focus());
     }
   }
   return (
@@ -82,12 +79,10 @@ export function WriterLogin({
           }}
         >
           <button
-            ref={button}
             type="submit"
             className={styles.githubLogin}
             aria-describedby="login-error"
             aria-busy={busy}
-            autoFocus
             disabled={!configured || !hydrated || busy}
           >
             <svg

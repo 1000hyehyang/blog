@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { ClickRipple } from "@/components/click-ripple";
+import { FocusModality } from "@/components/focus-modality";
 import { ScrollToTop } from "@/components/layout/scroll-to-top";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { wantedSansStylesheetUrl } from "@/config/fonts";
@@ -68,6 +69,7 @@ export default function RootLayout({
             <ScrollToTop />
           </Suspense>
           <ClickRipple />
+          <FocusModality />
           {children}
         </ThemeProvider>
       </body>

@@ -85,21 +85,22 @@
     cursor: pointer;
   }
 
-  :focus:not(:focus-visible) {
+  :focus {
     outline: none;
   }
 
-  :is(
-    a,
-    button,
-    summary,
-    select,
-    [role="button"],
-    [tabindex]:not([tabindex="-1"]),
-    input[type="checkbox"],
-    input[type="radio"]
-  ):focus-visible {
-    outline: 2px solid var(--ring);
+  html[data-input-modality="keyboard"]
+    :is(
+      a,
+      button,
+      summary,
+      select,
+      [role="button"],
+      [tabindex]:not([tabindex="-1"]),
+      input[type="checkbox"],
+      input[type="radio"]
+    ):focus-visible {
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 

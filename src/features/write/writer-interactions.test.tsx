@@ -119,7 +119,7 @@ it("starts GitHub login once, retains retry access and restores the button after
   const { container } = render(<WriterLogin configured destination="/write" />);
   expect(container.querySelector('input[type="password"]')).toBeNull();
   const button = screen.getByRole("button", { name: "GitHub로 로그인" });
-  expect(button).toHaveFocus();
+  expect(button).not.toHaveFocus();
   fireEvent.click(button);
   fireEvent.click(button);
   expect(button).toBeDisabled();

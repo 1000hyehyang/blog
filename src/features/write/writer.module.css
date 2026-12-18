@@ -346,7 +346,7 @@
   opacity: 0.65;
 }
 .editor :global(.tiptap) figure[data-movable]:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .imageDropMarker {
@@ -441,7 +441,7 @@
   background: var(--background);
 }
 .imageResize:focus-visible::after {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .imageResize[data-corner="top-left"],
@@ -748,7 +748,7 @@
   flex: none;
 }
 .tableMenu button:hover,
-.tableMenu button:focus-visible {
+:global(html[data-input-modality="keyboard"]) .tableMenu button:focus-visible {
   background: var(--muted);
 }
 .tableMenu .tableMenuDelete {
@@ -1255,7 +1255,7 @@
   border-color: var(--foreground);
 }
 .checkbox input:focus-visible + .checkboxBox {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .checkbox input:disabled ~ span {
@@ -1487,7 +1487,9 @@
   background: #32383f;
   color: #fff;
 }
-.writer .githubLogin:focus-visible {
+:global(html[data-input-modality="keyboard"])
+  .writer
+  .githubLogin:focus-visible {
   border-color: #c9d1d9;
 }
 .loginHome {

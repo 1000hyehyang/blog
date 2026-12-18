@@ -56,7 +56,7 @@
 .control:hover:not(:disabled) {
   background: rgb(255 255 255 / 20%);
 }
-.control:focus-visible {
+:global(html[data-input-modality="keyboard"]) .control:focus-visible {
   outline: 2px solid white;
   outline-offset: 3px;
 }

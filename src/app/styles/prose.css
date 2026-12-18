@@ -40,7 +40,7 @@
 }
 
 .prose img[role="button"]:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
