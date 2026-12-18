@@ -29,6 +29,9 @@ test("public routes and both 404 pages retain the blog frame", async ({
     ).toHaveCount(1);
     await expect(page.locator("main")).toHaveCount(1);
     await expect(page.locator("main")).toHaveCSS("padding-top", "68px");
+    await expect(
+      page.locator('script#ga4-init, script[src*="googletagmanager.com"]'),
+    ).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({
       animations: "disabled",
