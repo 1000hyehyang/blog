@@ -20,6 +20,7 @@ import { PostHero, PostHeroSkeleton } from "@/features/post/post-hero";
 import { PostTags } from "@/features/post/post-tags";
 import { HeaderSearch } from "@/features/search/header-search";
 import { SearchResults } from "@/features/search/search-results";
+import { SiteFooter } from "@/components/layout/site-footer";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
@@ -260,6 +261,13 @@ describe("포스트 UI", () => {
   it("EmptyState 안내를 표시한다", () => {
     render(<EmptyState title="결과 없음" description="다시 검색하세요." />);
     expect(screen.getByRole("heading", { name: "결과 없음" })).toBeVisible();
+  });
+
+  it("SiteFooter에 RSS 피드 링크와 아이콘을 표시한다", () => {
+    render(<SiteFooter />);
+    const rssLink = screen.getByRole("link", { name: "RSS" });
+    expect(rssLink).toHaveAttribute("href", "/feed.xml");
+    expect(rssLink.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 });
 

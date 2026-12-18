@@ -1,3 +1,4 @@
+import { Rss } from "lucide-react";
 import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
@@ -26,6 +27,15 @@ export function SiteFooter() {
             {link.label}
           </a>
         ))}
+        <a
+          href={routes.feed}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <Rss size={13} aria-hidden="true" />
+          RSS
+        </a>
         <Link
           href={routes.privacy}
           className="text-muted-foreground transition-colors hover:text-foreground"
