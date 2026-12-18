@@ -469,7 +469,7 @@ test("local drafts reopen from management, preserve tags and checklist layout, a
     animations: "disabled",
   });
   await page
-    .getByRole("link", { name: "브라우저 임시 저장 테스트 이어쓰기" })
+    .getByRole("link", { name: "브라우저 임시 저장 테스트", exact: true })
     .click();
   await expect(page).toHaveURL(/\/write\?draft=post-/);
   await page.reload();
@@ -690,9 +690,11 @@ test("management is separate and authentication preserves the edit destination",
   await expect(page).toHaveURL("/manage");
   const rows = page.getByRole("listitem");
   await expect(rows).toHaveCount(6);
-  const edit = page.getByRole("link", { name: / 수정$/ }).first();
-  await expect(edit.locator("svg")).toBeVisible();
-  expect(await edit.textContent()).toBe("");
+  const visibility = page
+    .getByRole("button", { name: / 비공개로 전환$/ })
+    .first();
+  await expect(visibility.locator("svg")).toBeVisible();
+  expect(await visibility.textContent()).toBe("");
   const remove = page.getByRole("button", { name: / 삭제$/ }).first();
   await expect(remove.locator("svg")).toBeVisible();
   expect(await remove.textContent()).toBe("");

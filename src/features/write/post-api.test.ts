@@ -4,7 +4,11 @@ import {
   POST_HTTP_MAX_BYTES,
   POST_METADATA_MAX_BYTES,
 } from "@/lib/post-transfer";
-import { deletePostRequest, savePostRequest } from "./post-api";
+import {
+  deletePostRequest,
+  savePostRequest,
+  updatePostVisibilityRequest,
+} from "./post-api";
 
 const post: StoredPost = {
   id: "a",
@@ -130,4 +134,40 @@ it("keeps a useful deletion error when the upstream response is not JSON", async
   await expect(deletePostRequest(post.slug, "a".repeat(40))).rejects.toThrow(
     "글을 삭제하지 못했습니다.",
   );
+});
+
+it("updates post visibility with PATCH and validates the response", async () => {
+  const nextSha = "b".repeat(40);
+  const fetchMock = vi.fn().mockResolvedValue(
+    Response.json({
+      post: { ...post, published: false, body: undefined },
+      sha: nextSha,
+    }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = await updatePostVisibilityRequest(
+    post.slug,
+    "a".repeat(40),
+    false,
+  );
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/write/posts/a",
+    expect.objectContaining({
+      method: "PATCH",
+      body: JSON.stringify({ sha: "a".repeat(40), published: false }),
+    }),
+  );
+  expect(result).toMatchObject({
+    sha: nextSha,
+    post: { slug: post.slug, published: false },
+  });
+
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("Unavailable", { status: 502 })),
+  );
+  await expect(
+    updatePostVisibilityRequest(post.slug, nextSha, true),
+  ).rejects.toThrow("글을 공개로 전환하지 못했습니다.");
 });

@@ -14,12 +14,13 @@ export default async function ManagePage({
   searchParams,
 }: { searchParams?: Promise<{ tab?: string }> } = {}) {
   const query = await searchParams;
-  if (!(await isWriter()))
-    redirect(
-      query?.tab === "drafts"
-        ? "/login?next=%2Fmanage%3Ftab%3Ddrafts"
-        : "/login?next=%2Fmanage",
-    );
+  if (!(await isWriter())) {
+    const tabParam =
+      query?.tab === "private" || query?.tab === "drafts"
+        ? `%3Ftab%3D${query.tab}`
+        : "";
+    redirect(`/login?next=%2Fmanage${tabParam}`);
+  }
   let posts: Awaited<ReturnType<typeof getStoredPostsWithSha>> = [];
   let unavailable = false;
   try {

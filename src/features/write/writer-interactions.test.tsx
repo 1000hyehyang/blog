@@ -361,13 +361,15 @@ it("uses Seoul publication dates for published posts and creation or save dates 
   fireEvent.click(screen.getByRole("combobox", { name: "정렬" }));
   fireEvent.click(screen.getByRole("option", { name: "오래된순" }));
   expect(dates().map((date) => date.value)).toEqual([createdDate, publishedAt]);
+  fireEvent.click(screen.getByRole("button", { name: "비공개" }));
+  expect(dates()).toEqual([{ value: publishedAt, text: "2026-07-23" }]);
   fireEvent.click(screen.getByRole("button", { name: "임시 저장" }));
   await waitFor(() =>
-    expect(dates()).toEqual([
-      { value: publishedAt, text: "2026-07-23" },
-      { value: savedAt, text: "2026-07-25" },
-    ]),
+    expect(dates()).toEqual([{ value: savedAt, text: "2026-07-25" }]),
   );
+  expect(
+    screen.queryByRole("button", { name: /비공개로 전환|공개로 전환/ }),
+  ).not.toBeInTheDocument();
 });
 
 it("deletes a published post with its current SHA", async () => {
@@ -432,6 +434,107 @@ it("selects and deletes all filtered posts across pages with one confirmation", 
   await screen.findByText("아직 발행한 포스트가 없어요");
   expect(confirmMock).toHaveBeenCalledTimes(1);
   expect(refresh).toHaveBeenCalled();
+});
+
+it("toggles post visibility between published and private tabs after confirmation", async () => {
+  refresh.mockClear();
+  const firstSha = "a".repeat(40);
+  const secondSha = "b".repeat(40);
+  const thirdSha = "c".repeat(40);
+  const basePost = {
+    id: "post-id",
+    slug: "toggle-post",
+    title: "전환 테스트 글",
+    category: { name: "Development", slug: "development" },
+    tags: [],
+    coverImage: { src: "" },
+    featured: false,
+    createdAt: "2026-01-01T00:00:00Z",
+    publishedAt: "2026-01-02T00:00:00Z",
+    lastEditedAt: null,
+    commentsCount: 0,
+    reactionsCount: 0,
+  };
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        post: { ...basePost, published: false },
+        sha: secondSha,
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        post: { ...basePost, published: true },
+        sha: thirdSha,
+      }),
+    );
+  const confirmMock = vi
+    .fn()
+    .mockReturnValueOnce(false)
+    .mockReturnValueOnce(true)
+    .mockReturnValueOnce(true);
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("confirm", confirmMock);
+
+  render(
+    <ManagePosts
+      posts={[
+        {
+          slug: basePost.slug,
+          title: basePost.title,
+          category: basePost.category,
+          published: true,
+          createdAt: basePost.createdAt,
+          publishedAt: basePost.publishedAt,
+          lastEditedAt: basePost.lastEditedAt,
+          sha: firstSha,
+        },
+      ]}
+    />,
+  );
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "전환 테스트 글 비공개로 전환" }),
+  );
+  expect(confirmMock).toHaveBeenCalledWith("이 글을 비공개로 전환할까요?");
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "전환 테스트 글 비공개로 전환" }),
+  );
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/write/posts/toggle-post",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ sha: firstSha, published: false }),
+      }),
+    ),
+  );
+  expect(screen.queryByText("전환 테스트 글")).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "비공개" }));
+  expect(screen.getByText("전환 테스트 글")).toBeInTheDocument();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "전환 테스트 글 공개로 전환" }),
+  );
+  expect(confirmMock).toHaveBeenLastCalledWith("이 글을 다시 공개할까요?");
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/write/posts/toggle-post",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ sha: secondSha, published: true }),
+      }),
+    ),
+  );
+  expect(screen.getByText("비공개 글이 없습니다.")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "발행됨" }));
+  expect(screen.getByText("전환 테스트 글")).toBeInTheDocument();
+  expect(refresh).toHaveBeenCalledTimes(2);
 });
 
 it("shows the management page's empty state when no posts remain", () => {

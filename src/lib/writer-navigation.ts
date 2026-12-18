@@ -3,7 +3,12 @@ import { z } from "zod";
 
 export function writerDestination(next?: unknown): string {
   if (typeof next !== "string") return "/manage";
-  if (next === "/write" || next === "/manage" || next === "/manage?tab=drafts")
+  if (
+    next === "/write" ||
+    next === "/manage" ||
+    next === "/manage?tab=private" ||
+    next === "/manage?tab=drafts"
+  )
     return next;
   if (next.startsWith("/write?")) {
     const query = new URLSearchParams(next.slice(7));

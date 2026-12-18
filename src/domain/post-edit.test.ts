@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import { postFieldsSchema, type StoredPost } from "./post";
-import { applyPostEdit, postValidationMessage } from "./post-edit";
+import {
+  applyPostEdit,
+  applyPostVisibility,
+  postValidationMessage,
+} from "./post-edit";
 
 const previous: StoredPost = {
   id: "existing-id",
@@ -147,4 +151,43 @@ it("tracks public visibility changes for search index notifications", () => {
       options,
     ).publicChanged,
   ).toBe(true);
+});
+
+it("toggles post visibility while preserving publication timestamps and clearing featured status when private", () => {
+  const published: StoredPost = {
+    ...previous,
+    published: true,
+    featured: true,
+    featuredOrder: 1,
+    publishedAt: "2026-01-10T00:00:00.000Z",
+    lastEditedAt: "2026-01-15T00:00:00.000Z",
+  };
+  const unpublished = applyPostVisibility(published, false, options.now);
+  expect(unpublished.publicChanged).toBe(true);
+  expect(unpublished.post).toMatchObject({
+    published: false,
+    featured: false,
+    featuredOrder: undefined,
+    publishedAt: "2026-01-10T00:00:00.000Z",
+    lastEditedAt: "2026-01-15T00:00:00.000Z",
+  });
+
+  const republished = applyPostVisibility(
+    unpublished.post,
+    true,
+    "2026-03-01T00:00:00.000Z",
+  );
+  expect(republished.publicChanged).toBe(true);
+  expect(republished.post).toMatchObject({
+    published: true,
+    publishedAt: "2026-01-10T00:00:00.000Z",
+    lastEditedAt: "2026-01-15T00:00:00.000Z",
+  });
+
+  const firstPublish = applyPostVisibility(previous, true, options.now);
+  expect(firstPublish.publicChanged).toBe(true);
+  expect(firstPublish.post.publishedAt).toBe(options.now);
+
+  const unchanged = applyPostVisibility(published, true, options.now);
+  expect(unchanged.publicChanged).toBe(false);
 });

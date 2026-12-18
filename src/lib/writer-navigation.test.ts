@@ -35,6 +35,8 @@ beforeEach(() => {
 it("only permits known admin destinations, never external redirects", () => {
   expect(writerDestination("/write?slug=post-1")).toBe("/write?slug=post-1");
   expect(writerDestination("/write")).toBe("/write");
+  expect(writerDestination("/manage?tab=private")).toBe("/manage?tab=private");
+  expect(writerDestination("/manage?tab=drafts")).toBe("/manage?tab=drafts");
   const id = crypto.randomUUID();
   expect(writerDestination(`/write?new=${id}`)).toBe(`/write?new=${id}`);
   expect(writerDestination("/write?new=legacy")).toBe("/manage");
@@ -86,6 +88,9 @@ it("redirects before reading any protected content and retains the requested edi
     WritePage({ searchParams: Promise.resolve({ slug: "post-1" }) }),
   ).rejects.toThrow("redirect:/login?next=%2Fwrite%3Fslug%3Dpost-1");
   await expect(ManagePage()).rejects.toThrow("redirect:/login?next=%2Fmanage");
+  await expect(
+    ManagePage({ searchParams: Promise.resolve({ tab: "private" }) }),
+  ).rejects.toThrow("redirect:/login?next=%2Fmanage%3Ftab%3Dprivate");
   expect(mocks.read).not.toHaveBeenCalled();
 });
 it("already authenticated administrators skip login safely", async () => {

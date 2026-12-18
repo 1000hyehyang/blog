@@ -21,6 +21,13 @@ export function postValidationMessage(
   return null;
 }
 
+function resolveExistingPublishedAt(previous: StoredPost | null) {
+  if (!previous) return null;
+  return previous.publishedAt === undefined
+    ? previous.createdAt
+    : previous.publishedAt;
+}
+
 export function applyPostEdit(
   previous: StoredPost | null,
   fields: PostFields,
@@ -36,11 +43,7 @@ export function applyPostEdit(
     categoryName: string;
   },
 ) {
-  const publishedAt = previous
-    ? previous.publishedAt === undefined
-      ? previous.createdAt
-      : previous.publishedAt
-    : null;
+  const publishedAt = resolveExistingPublishedAt(previous);
   const post: StoredPost = {
     ...(previous ?? {
       id,
@@ -64,4 +67,20 @@ export function applyPostEdit(
   if (previous && contentChanged) post.lastEditedAt = now;
   if (!publishedAt && fields.published) post.lastEditedAt = null;
   return { post, contentChanged, publicChanged };
+}
+
+export function applyPostVisibility(
+  previous: StoredPost,
+  published: boolean,
+  now: string,
+) {
+  const publishedAt = resolveExistingPublishedAt(previous);
+  const publicChanged = previous.published !== published;
+  const post: StoredPost = {
+    ...previous,
+    published,
+    publishedAt: publishedAt ?? (published ? now : null),
+    ...(published ? {} : { featured: false, featuredOrder: undefined }),
+  };
+  return { post, publicChanged };
 }

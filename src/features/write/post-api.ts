@@ -120,6 +120,29 @@ export async function savePostRequest(
   };
 }
 
+export async function updatePostVisibilityRequest(
+  slug: string,
+  sha: string,
+  published: boolean,
+  fallback?: string,
+) {
+  const defaultMessage =
+    fallback ??
+    (published
+      ? "글을 공개로 전환하지 못했습니다."
+      : "글을 비공개로 전환하지 못했습니다.");
+  const response = await fetch(`/api/write/posts/${encodeURIComponent(slug)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sha, published }),
+  });
+  const result = await readPostResponse(response, defaultMessage);
+  if (!result.ok) throw new Error(result.message);
+  const parsed = savedPostSchema.safeParse(result.data);
+  if (!parsed.success) throw new Error(defaultMessage);
+  return parsed.data;
+}
+
 export async function deletePostRequest(
   slug: string,
   sha: string,

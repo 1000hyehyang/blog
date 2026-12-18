@@ -3,7 +3,11 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { getCategoryNavigation } from "@/config/site";
 import { createExcerpt } from "@/lib/content/excerpt";
-import { applyPostEdit, postValidationMessage } from "@/domain/post-edit";
+import {
+  applyPostEdit,
+  applyPostVisibility,
+  postValidationMessage,
+} from "@/domain/post-edit";
 import {
   pinnedPosts,
   pinnedOrderRanks,
@@ -211,6 +215,48 @@ export async function savePost(
     post,
     sha: blobSha(serializePostFile(post)),
     publicChanged: edit.publicChanged,
+  };
+}
+export async function setPostVisibility(
+  slug: string,
+  sha: string,
+  published: boolean,
+) {
+  if (!usesGitHubStorage())
+    throw new PostStoreError("GitHub 글쓰기 설정이 필요합니다.", 503);
+  slugSchema.parse(slug);
+  const ref = await headRef();
+  const previous = await getStoredPost(slug, ref);
+  if (!previous || previous.sha !== sha)
+    throw new PostStoreError(
+      "글이 변경되었습니다. 다시 열어 확인해 주세요.",
+      409,
+    );
+  const edit = applyPostVisibility(
+    previous.post,
+    published,
+    new Date().toISOString(),
+  );
+  if (!edit.publicChanged)
+    return { post: previous.post, sha: previous.sha, publicChanged: false };
+  const post: FilePost = {
+    ...edit.post,
+    excerpt: previous.post.excerpt,
+  };
+  const index = await indexChanges(await snapshot(ref), [post]);
+  await commitFiles(
+    ref,
+    [
+      { path: `content/posts/${slug}.md`, content: serializePostFile(post) },
+      ...index.files,
+    ],
+    index.removed,
+    `${published ? "Publish" : "Unpublish"} post and index: ${slug}`,
+  );
+  return {
+    post,
+    sha: blobSha(serializePostFile(post)),
+    publicChanged: true,
   };
 }
 export async function deletePost(slug: string, sha: string) {

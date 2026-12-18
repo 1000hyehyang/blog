@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { deletePost, savePost } from "@/infrastructure/github/post-mutations";
+import {
+  deletePost,
+  savePost,
+  setPostVisibility,
+} from "@/infrastructure/github/post-mutations";
 import { notifyIndexNow } from "@/infrastructure/indexnow";
 import { slugSchema } from "@/lib/content/post-file";
 import { pinnedOrderSchema } from "@/domain/pinned-posts";
@@ -58,6 +62,20 @@ export async function PUT(request: Request, context: Context) {
     const result = await savePost(slug, post, sha, pinned);
     invalidatePosts();
     if (result.publicChanged) notifyIndexNow(result.post.id);
+    return { post: { ...result.post, body: undefined }, sha: result.sha };
+  });
+}
+export async function PATCH(request: Request, context: Context) {
+  return writerRequest(request, async () => {
+    const slug = slugSchema.parse((await context.params).slug);
+    const { sha, published } = z
+      .object({ sha: version, published: z.boolean() })
+      .parse(await readWriterJson(request, 4096));
+    const result = await setPostVisibility(slug, sha, published);
+    if (result.publicChanged) {
+      invalidatePosts();
+      notifyIndexNow(result.post.id);
+    }
     return { post: { ...result.post, body: undefined }, sha: result.sha };
   });
 }

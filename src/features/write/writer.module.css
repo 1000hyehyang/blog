@@ -975,7 +975,7 @@
   font-size: 0.8rem;
   color: var(--muted-foreground);
 }
-.writer .editAction {
+.writer .postAction {
   display: grid;
   place-items: center;
   width: 2.5rem;
@@ -1357,7 +1357,7 @@
   :global(.dark) .writer .primary:not(:disabled):hover {
     filter: brightness(0.94);
   }
-  .editAction:hover {
+  .postAction:hover {
     background: var(--muted);
   }
   .checkbox:hover .checkboxBox {

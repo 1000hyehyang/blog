@@ -1,4 +1,9 @@
-import { savePost, deletePost, rebuildPostIndex } from "./post-mutations";
+import {
+  savePost,
+  deletePost,
+  rebuildPostIndex,
+  setPostVisibility,
+} from "./post-mutations";
 import { randomBytes } from "node:crypto";
 import {
   getStoredPost,
@@ -903,6 +908,11 @@ describe("indexed reads and immediate writes", () => {
       status: 409,
     });
     await expect(
+      setPostVisibility("a", "f".repeat(40), false),
+    ).rejects.toMatchObject({
+      status: 409,
+    });
+    await expect(
       savePost("a", { ...sample, series: "react" }, sha),
     ).rejects.toMatchObject({ status: 400 });
     await expect(
@@ -919,6 +929,39 @@ describe("indexed reads and immediate writes", () => {
     expect(
       fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH"),
     ).toHaveLength(1);
+  });
+  it("toggles visibility atomically, syncing the public catalog and search index", async () => {
+    const pinnedSample = {
+      ...sample,
+      featured: true,
+      featuredOrder: 0,
+      publishedAt: "2026-01-02T00:00:00.000Z",
+    };
+    const { files } = githubStore([pinnedSample]);
+    const initialSha = blobSha(serializePostFile(pinnedSample));
+
+    const unpublished = await setPostVisibility("a", initialSha, false);
+    expect(unpublished.publicChanged).toBe(true);
+    expect(unpublished.post).toMatchObject({
+      published: false,
+      featured: false,
+      featuredOrder: undefined,
+      publishedAt: "2026-01-02T00:00:00.000Z",
+    });
+    expect(parsePostFile(files.get("content/posts/a.md")!, "a").published).toBe(
+      false,
+    );
+    expect(await getAllPosts()).toHaveLength(0);
+    expect((await searchPosts(pinnedSample.title)).posts).toHaveLength(0);
+
+    const republished = await setPostVisibility("a", unpublished.sha, true);
+    expect(republished.publicChanged).toBe(true);
+    expect(republished.post).toMatchObject({
+      published: true,
+      publishedAt: "2026-01-02T00:00:00.000Z",
+    });
+    expect(await getAllPosts()).toHaveLength(1);
+    expect((await searchPosts(pinnedSample.title)).posts).toHaveLength(1);
   });
   it("rebuilds over 1,000 files from a checkout while preserving original blob hashes", async () => {
     const posts = Array.from({ length: 1001 }, (_, index) => ({

@@ -119,7 +119,7 @@ export function ManageSkeleton() {
         </div>
         <div className={styles.managementFilters}>
           <div className={styles.managementTabs}>
-            <Bone width="10rem" height="2.75rem" />
+            <Bone width="14rem" height="2.75rem" />
           </div>
           <Bone width="9rem" height="2.75rem" />
           <Bone width="6rem" height="2.75rem" />

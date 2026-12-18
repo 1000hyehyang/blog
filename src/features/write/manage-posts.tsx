@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Lock, LockOpen, Plus, Trash2 } from "lucide-react";
 import {
   readDrafts,
   removeDraft,
@@ -13,8 +14,7 @@ import {
   type NewRecovery,
 } from "./local-drafts";
 import { DamagedDrafts } from "./damaged-drafts";
-import { deletePostRequest } from "./post-api";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { deletePostRequest, updatePostVisibilityRequest } from "./post-api";
 import {
   Alert,
   AlertAction,
@@ -30,6 +30,8 @@ import { siteConfig } from "@/config/site";
 import { WriterCheckbox, WriterSelect } from "./writer-controls";
 import styles from "./writer.module.css";
 
+type ManageTab = "published" | "private" | "drafts";
+
 type ManagedPost = Pick<
   FilePost,
   | "slug"
@@ -40,17 +42,84 @@ type ManagedPost = Pick<
   | "publishedAt"
   | "lastEditedAt"
 > & { localVersion?: string; sha?: string; recoveryKey?: string };
+
+type VisibilityOverride = {
+  previousSha: string;
+  published: boolean;
+  sha: string;
+  publishedAt?: string | null;
+};
+
 const MANAGE_PAGE_SIZE = 6;
-const postDate = (post: ManagedPost) =>
-  post.published ? resolvePostPublishedAt(post) : post.createdAt;
-const postKey = (post: ManagedPost) =>
-  post.recoveryKey ?? `${post.localVersion ? "local" : "stored"}:${post.slug}`;
-const postHref = (post: ManagedPost) =>
-  post.recoveryKey
+const MANAGE_TABS: readonly { value: ManageTab; label: string }[] = [
+  { value: "published", label: "발행됨" },
+  { value: "private", label: "비공개" },
+  { value: "drafts", label: "임시 저장" },
+];
+
+function resolveInitialTab(value?: string): ManageTab {
+  if (value === "private" || value === "drafts") return value;
+  return "published";
+}
+
+function postTab(post: ManagedPost): ManageTab {
+  if (post.localVersion) return "drafts";
+  return post.published ? "published" : "private";
+}
+
+function postStatusLabel(post: ManagedPost): string {
+  if (post.localVersion) return "임시 저장";
+  return post.published ? "발행됨" : "비공개";
+}
+
+function postDate(post: ManagedPost) {
+  return post.published ? resolvePostPublishedAt(post) : post.createdAt;
+}
+
+function postKey(post: ManagedPost) {
+  return (
+    post.recoveryKey ?? `${post.localVersion ? "local" : "stored"}:${post.slug}`
+  );
+}
+
+function postHref(post: ManagedPost) {
+  return post.recoveryKey
     ? newRecoveryHref(post.recoveryKey)
     : `/write?${post.localVersion ? "draft" : "slug"}=${encodeURIComponent(post.slug)}`;
-const canDeletePost = (post: ManagedPost) =>
-  Boolean(post.localVersion || post.sha);
+}
+
+function canDeletePost(post: ManagedPost) {
+  return Boolean(post.localVersion || post.sha);
+}
+
+function canToggleVisibility(post: ManagedPost) {
+  return Boolean(!post.localVersion && post.sha);
+}
+
+function applyVisibilityOverride(
+  post: ManagedPost,
+  override?: VisibilityOverride,
+): ManagedPost {
+  if (!override || override.previousSha !== post.sha) return post;
+  return {
+    ...post,
+    published: override.published,
+    sha: override.sha,
+    publishedAt: override.publishedAt,
+  };
+}
+
+function EmptyPostState({ tab }: { tab: ManageTab }) {
+  if (tab === "drafts") return <p>임시 저장한 글이 없습니다.</p>;
+  if (tab === "private") return <p>비공개 글이 없습니다.</p>;
+  return (
+    <>
+      <h2>아직 발행한 포스트가 없어요</h2>
+      <p>새 글을 작성해 보세요.</p>
+    </>
+  );
+}
+
 export function ManagePosts({
   posts,
   initialTab = "published",
@@ -61,8 +130,8 @@ export function ManagePosts({
   unavailable?: boolean;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState(
-    initialTab === "drafts" ? "drafts" : "published",
+  const [tab, setTab] = useState<ManageTab>(() =>
+    resolveInitialTab(initialTab),
   );
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState("latest");
@@ -71,9 +140,13 @@ export function ManagePosts({
   const [damaged, setDamaged] = useState<DamagedDraft[]>([]);
   const [recoveries, setRecoveries] = useState<NewRecovery[]>([]);
   const [error, setError] = useState("");
-  const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [removed, setRemoved] = useState<string[]>([]);
+  const [visibilityOverrides, setVisibilityOverrides] = useState<
+    Record<string, VisibilityOverride>
+  >({});
   const [selected, setSelected] = useState<string[]>([]);
+
   useEffect(() => {
     let active = true;
     let generation = 0;
@@ -107,6 +180,13 @@ export function ManagePosts({
       window.removeEventListener("writer-drafts", refresh);
     };
   }, []);
+
+  function selectTab(nextTab: ManageTab) {
+    setTab(nextTab);
+    setPage(1);
+    setSelected([]);
+  }
+
   async function removePost(post: ManagedPost) {
     if (post.recoveryKey && post.localVersion) {
       await removeRecovery(post.recoveryKey, post.localVersion);
@@ -120,9 +200,10 @@ export function ManagePosts({
     await deletePostRequest(post.slug, post.sha, "글을 삭제하지 못했습니다.");
     setRemoved((slugs) => [...slugs, post.slug]);
   }
+
   async function removePosts(targets: ManagedPost[], message: string) {
     if (!targets.length || !confirm(message)) return;
-    setDeleting(true);
+    setBusy(true);
     setError("");
     try {
       for (const post of targets) {
@@ -135,13 +216,60 @@ export function ManagePosts({
       );
     } finally {
       router.refresh();
-      setDeleting(false);
+      setBusy(false);
     }
   }
+
+  async function togglePostVisibility(post: ManagedPost) {
+    if (!post.sha || post.localVersion) return;
+    const nextPublished = !post.published;
+    const message = nextPublished
+      ? "이 글을 다시 공개할까요?"
+      : "이 글을 비공개로 전환할까요?";
+    if (!confirm(message)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const updated = await updatePostVisibilityRequest(
+        post.slug,
+        post.sha,
+        nextPublished,
+      );
+      const originalPost = posts.find((item) => item.slug === post.slug);
+      const baseSha = originalPost?.sha ?? post.sha;
+      setVisibilityOverrides((currentOverrides) => ({
+        ...currentOverrides,
+        [post.slug]: {
+          previousSha: baseSha,
+          published: updated.post.published,
+          sha: updated.sha,
+          publishedAt: updated.post.publishedAt,
+        },
+      }));
+      setSelected((keys) => keys.filter((key) => key !== postKey(post)));
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : nextPublished
+            ? "글을 공개로 전환하지 못했습니다."
+            : "글을 비공개로 전환하지 못했습니다.",
+      );
+    } finally {
+      router.refresh();
+      setBusy(false);
+    }
+  }
+
   const removedSlugs = new Set(removed);
   const selectedKeys = new Set(selected);
+  const storedPosts = posts
+    .filter((post) => !removedSlugs.has(post.slug))
+    .map((post) =>
+      applyVisibilityOverride(post, visibilityOverrides[post.slug]),
+    );
   const all: ManagedPost[] = [
-    ...posts.filter((post) => !removedSlugs.has(post.slug)),
+    ...storedPosts,
     ...drafts.map((draft) => ({
       ...draft.post,
       published: false,
@@ -160,7 +288,7 @@ export function ManagePosts({
   const filtered = all
     .filter(
       (post) =>
-        post.published === (tab === "published") &&
+        postTab(post) === tab &&
         (category === "all" || post.category.slug === category),
     )
     .sort((a, b) => {
@@ -173,6 +301,7 @@ export function ManagePosts({
   );
   const pages = Math.max(1, Math.ceil(filtered.length / MANAGE_PAGE_SIZE));
   const current = Math.min(page, pages);
+
   return (
     <section className={styles.management}>
       {unavailable && (
@@ -202,28 +331,16 @@ export function ManagePosts({
       </div>
       <div className={styles.managementFilters}>
         <div className={styles.managementTabs} aria-label="글 상태">
-          <button
-            type="button"
-            aria-pressed={tab === "published"}
-            onClick={() => {
-              setTab("published");
-              setPage(1);
-              setSelected([]);
-            }}
-          >
-            발행됨
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === "drafts"}
-            onClick={() => {
-              setTab("drafts");
-              setPage(1);
-              setSelected([]);
-            }}
-          >
-            임시 저장
-          </button>
+          {MANAGE_TABS.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={tab === value}
+              onClick={() => selectTab(value)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <WriterSelect
           label="카테고리 필터"
@@ -274,14 +391,14 @@ export function ManagePosts({
               selectedPosts.length > 0 &&
               selectedPosts.length < deletable.length
             }
-            disabled={deleting || !deletable.length}
+            disabled={busy || !deletable.length}
             onChange={(checked) =>
               setSelected(checked ? deletable.map(postKey) : [])
             }
           />
           <button
             type="button"
-            disabled={deleting || !selectedPosts.length}
+            disabled={busy || !selectedPosts.length}
             onClick={() =>
               void removePosts(
                 selectedPosts,
@@ -296,73 +413,79 @@ export function ManagePosts({
       <ul className={styles.postList}>
         {filtered
           .slice((current - 1) * MANAGE_PAGE_SIZE, current * MANAGE_PAGE_SIZE)
-          .map((post) => (
-            <li key={postKey(post)}>
-              <WriterCheckbox
-                ariaLabel={`${post.title} 선택`}
-                checked={selectedKeys.has(postKey(post))}
-                disabled={deleting || !canDeletePost(post)}
-                onChange={(checked) =>
-                  setSelected((keys) =>
-                    checked
-                      ? [...keys, postKey(post)]
-                      : keys.filter((key) => key !== postKey(post)),
-                  )
-                }
-              />
-              <div className={styles.postSummary}>
-                <div className={styles.postMeta}>
-                  <span>{post.published ? "발행됨" : "임시 저장"}</span>
-                  {post.category.name}
-                  <span>·</span>
-                  <time dateTime={postDate(post)}>
-                    {formatNumericDate(postDate(post))}
-                  </time>
-                </div>
-                <Link href={postHref(post)} className={styles.postTitle}>
-                  {post.title}
-                </Link>
-              </div>
-              <div className={styles.postActions}>
-                <Link
-                  href={postHref(post)}
-                  className={styles.editAction}
-                  aria-label={`${post.title} ${post.published ? "수정" : "이어쓰기"}`}
-                  title={post.published ? "수정" : "이어쓰기"}
-                >
-                  <Pencil size={17} aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  aria-label={`${post.title}${post.localVersion ? " 임시 저장" : ""} 삭제`}
-                  title="삭제"
-                  className={styles.editAction}
-                  disabled={deleting || !canDeletePost(post)}
-                  onClick={() =>
-                    void removePosts(
-                      [post],
-                      post.localVersion
-                        ? "임시 저장한 글을 삭제할까요?"
-                        : "이 글을 삭제할까요?",
+          .map((post) => {
+            const visibilityActionLabel = post.published
+              ? "비공개로 전환"
+              : "공개로 전환";
+            return (
+              <li key={postKey(post)}>
+                <WriterCheckbox
+                  ariaLabel={`${post.title} 선택`}
+                  checked={selectedKeys.has(postKey(post))}
+                  disabled={busy || !canDeletePost(post)}
+                  onChange={(checked) =>
+                    setSelected((keys) =>
+                      checked
+                        ? [...keys, postKey(post)]
+                        : keys.filter((key) => key !== postKey(post)),
                     )
                   }
-                >
-                  <Trash2 size={17} aria-hidden="true" />
-                </button>
-              </div>
-            </li>
-          ))}
+                />
+                <div className={styles.postSummary}>
+                  <div className={styles.postMeta}>
+                    <span>{postStatusLabel(post)}</span>
+                    {post.category.name}
+                    <span>·</span>
+                    <time dateTime={postDate(post)}>
+                      {formatNumericDate(postDate(post))}
+                    </time>
+                  </div>
+                  <Link href={postHref(post)} className={styles.postTitle}>
+                    {post.title}
+                  </Link>
+                </div>
+                <div className={styles.postActions}>
+                  {canToggleVisibility(post) && (
+                    <button
+                      type="button"
+                      aria-label={`${post.title} ${visibilityActionLabel}`}
+                      title={visibilityActionLabel}
+                      className={styles.postAction}
+                      disabled={busy}
+                      onClick={() => void togglePostVisibility(post)}
+                    >
+                      {post.published ? (
+                        <Lock size={17} aria-hidden="true" />
+                      ) : (
+                        <LockOpen size={17} aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`${post.title}${post.localVersion ? " 임시 저장" : ""} 삭제`}
+                    title="삭제"
+                    className={styles.postAction}
+                    disabled={busy || !canDeletePost(post)}
+                    onClick={() =>
+                      void removePosts(
+                        [post],
+                        post.localVersion
+                          ? "임시 저장한 글을 삭제할까요?"
+                          : "이 글을 삭제할까요?",
+                      )
+                    }
+                  >
+                    <Trash2 size={17} aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
       </ul>
       {!filtered.length && (
         <div className={styles.emptyState}>
-          {tab === "drafts" ? (
-            <p>임시 저장한 글이 없습니다.</p>
-          ) : (
-            <>
-              <h2>아직 발행한 포스트가 없어요</h2>
-              <p>새 글을 작성해 보세요.</p>
-            </>
-          )}
+          <EmptyPostState tab={tab} />
         </div>
       )}
       <Pagination
