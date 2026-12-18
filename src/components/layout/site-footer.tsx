@@ -42,9 +42,6 @@ export function SiteFooter() {
         >
           개인정보처리방침
         </Link>
-        <span className="text-muted-foreground">
-          {siteConfig.socialLinks.email}
-        </span>
       </nav>
       <p>Copyright ⓒ {siteConfig.author.name}</p>
     </footer>

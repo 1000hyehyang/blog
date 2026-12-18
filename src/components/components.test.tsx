@@ -263,11 +263,14 @@ describe("포스트 UI", () => {
     expect(screen.getByRole("heading", { name: "결과 없음" })).toBeVisible();
   });
 
-  it("SiteFooter에 RSS 피드 링크와 아이콘을 표시한다", () => {
+  it("SiteFooter에 RSS 피드 링크와 아이콘을 표시하고 이메일은 노출하지 않는다", () => {
     render(<SiteFooter />);
     const rssLink = screen.getByRole("link", { name: "RSS" });
     expect(rssLink).toHaveAttribute("href", "/feed.xml");
     expect(rssLink.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(
+      screen.queryByText(siteConfig.socialLinks.email),
+    ).not.toBeInTheDocument();
   });
 });
 
