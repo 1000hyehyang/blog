@@ -50,6 +50,7 @@ export function getFeaturedPosts(posts: PostSummary[]) {
 export function toPostPreview(post: PostSummary): PostPreview {
   return {
     id: post.id,
+    tags: post.tags,
     slug: post.slug,
     title: post.title,
     excerpt: post.excerpt,

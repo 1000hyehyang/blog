@@ -1,10 +1,9 @@
 import { Heart, MessageCircle } from "lucide-react";
-import Link from "next/link";
 
 import type { PostSummary } from "@/domain/post";
-import { routes } from "@/lib/routes";
 
 import { ArtworkFrame } from "./artwork-frame";
+import { PostLink } from "./post-navigation";
 import { RevealGrid } from "./reveal-grid";
 
 type ArtGalleryProps = {
@@ -29,8 +28,8 @@ export function ArtGallery({ posts, eagerImageSource }: ArtGalleryProps) {
             data-post-card
             className="mb-3 break-inside-avoid sm:mb-4"
           >
-            <Link
-              href={routes.post(post.id)}
+            <PostLink
+              post={post}
               aria-label={`${post.title} 작품 보기`}
               className="group relative block overflow-hidden rounded-[var(--radius-md)] bg-muted focus-visible:outline-offset-4"
             >
@@ -57,7 +56,7 @@ export function ArtGallery({ posts, eagerImageSource }: ArtGalleryProps) {
                   </div>
                 </div>
               </ArtworkFrame>
-            </Link>
+            </PostLink>
           </article>
         );
       })}

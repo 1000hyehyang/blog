@@ -65,6 +65,7 @@ export type PostSummary = Omit<Post, "body">;
 export type PostPreview = Pick<
   Post,
   | "id"
+  | "tags"
   | "slug"
   | "title"
   | "excerpt"

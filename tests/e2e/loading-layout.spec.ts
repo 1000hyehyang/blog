@@ -119,21 +119,24 @@ test("post detail skeleton matches the hero, body and table of contents layout",
 }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const loadingContext = await browser.newContext({
-    javaScriptEnabled: false,
+    reducedMotion: "reduce",
     viewport: page.viewportSize(),
     isMobile,
   });
+  const response = Promise.withResolvers<void>();
   try {
     const loadingPage = await loadingContext.newPage();
-    await loadingPage.goto(`${baseURL}/fixture-id-8`);
+    await loadingPage.route("**/fixture-id-8*", async (route) => {
+      await response.promise;
+      await route.continue();
+    });
+    await loadingPage.goto(`${baseURL}/posts`);
+    await loadingPage.locator('a[href="/fixture-id-8"]').first().click();
     await expect(
       loadingPage.getByRole("status", { name: "글 상세 로딩 중" }),
     ).toHaveCount(0);
     const skeleton = loadingPage.locator('[aria-label="포스트 로딩 중"]');
     await expect(skeleton).toHaveCount(1);
-    await skeleton.evaluate((element) => {
-      document.querySelector("main")!.replaceChildren(element);
-    });
     await expect(skeleton).toBeVisible();
     await expect(
       loadingPage.locator('[aria-label="콘텐츠 로딩 중"]'),
@@ -195,7 +198,13 @@ test("post detail skeleton matches the hero, body and table of contents layout",
       path: testInfo.outputPath("post-detail-loaded.png"),
       fullPage: true,
     });
+    response.resolve();
+    await expect(
+      loadingPage.locator("article.page-shell--detail:not([aria-busy]) .prose"),
+    ).toBeVisible();
+    await expect(skeleton).toHaveCount(0);
   } finally {
+    response.resolve();
     await loadingContext.close();
   }
 });
@@ -217,7 +226,10 @@ test("art skeleton aligns its heading, tabs and gallery with the page", async ({
     await loadingPage.evaluate(() => {
       const skeleton = Array.from(
         document.querySelectorAll('[aria-label="카테고리 불러오는 중"]'),
-      ).find((element) => element.querySelector("h1")?.textContent === "Art");
+      ).find(
+        (element) =>
+          element.querySelector(".page-title")?.textContent === "Art",
+      );
       if (!skeleton)
         throw new Error("Art loading shell missing from streamed response");
       document.querySelector("main")!.replaceChildren(skeleton);
@@ -237,7 +249,7 @@ test("art skeleton aligns its heading, tabs and gallery with the page", async ({
       page.evaluate(() => document.fonts.ready),
     ]);
     await expectSameBox(
-      skeleton.locator("h1"),
+      skeleton.locator(".page-title"),
       page.getByRole("heading", { name: "Art", exact: true }),
     );
     await expectSameBox(

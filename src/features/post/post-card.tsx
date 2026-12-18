@@ -1,14 +1,13 @@
 import { Heart, MessageCircle } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
 import type { PostSummary } from "@/domain/post";
 import { formatDate, resolvePostPublishedAt } from "@/lib/content";
-import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { PostCoverImage } from "./post-cover-image";
+import { PostLink } from "./post-navigation";
 
 type PostCardProps = {
   post: PostSummary;
@@ -25,8 +24,8 @@ export function PostCard({
 
   return (
     <article className="group">
-      <Link
-        href={routes.post(post.id)}
+      <PostLink
+        post={post}
         className="block rounded-[var(--radius-md)] focus-visible:outline-offset-4"
       >
         <div className="relative aspect-[16/10] overflow-hidden rounded-[var(--radius-md)] bg-muted">
@@ -90,7 +89,7 @@ export function PostCard({
             </div>
           )}
         </div>
-      </Link>
+      </PostLink>
     </article>
   );
 }

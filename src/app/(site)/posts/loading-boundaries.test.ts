@@ -8,9 +8,9 @@ describe("post loading boundaries", () => {
     expect(existsSync("src/app/(site)/(home)/loading.tsx")).toBe(true);
   });
 
-  it("keeps the list fallback from wrapping post details", () => {
+  it("limits route loading to the list so post details render in the initial document", () => {
     expect(existsSync("src/app/(site)/posts/loading.tsx")).toBe(false);
     expect(existsSync("src/app/(site)/posts/(index)/loading.tsx")).toBe(true);
-    expect(existsSync("src/app/(site)/[postId]/loading.tsx")).toBe(true);
+    expect(existsSync("src/app/(site)/[postId]/loading.tsx")).toBe(false);
   });
 });

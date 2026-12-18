@@ -2,7 +2,6 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import {
@@ -15,7 +14,7 @@ import { PostCoverImage } from "@/features/post/post-cover-image";
 import { siteConfig } from "@/config/site";
 import type { PostPreview } from "@/domain/post";
 import { formatDate, resolvePostPublishedAt } from "@/lib/content";
-import { routes } from "@/lib/routes";
+import { PostLink } from "./post-navigation";
 import { cn } from "@/lib/utils";
 
 type FeaturedPostsProps = {
@@ -103,8 +102,8 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
             {posts.map((post, index) => (
               <CarouselItem key={post.id} className="basis-full pl-0">
                 <article className="grid items-center gap-8 md:grid-cols-[1.2fr_1fr] md:gap-10">
-                  <Link
-                    href={routes.post(post.id)}
+                  <PostLink
+                    post={post}
                     className="group relative block aspect-[16/10] overflow-hidden rounded-[var(--radius-lg)] bg-muted"
                   >
                     <PostCoverImage
@@ -125,19 +124,19 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
                       sizes="(max-width: 768px) 100vw, 60vw"
                       className="object-cover transition duration-300 group-hover:scale-[1.02]"
                     />
-                  </Link>
+                  </PostLink>
 
                   <div className="min-w-0">
                     <p className="text-[10px] uppercase tracking-widest text-subtle-foreground">
                       {post.category.name}
                     </p>
                     <h3 className="mt-3 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-                      <Link
-                        href={routes.post(post.id)}
+                      <PostLink
+                        post={post}
                         className="hover:underline hover:underline-offset-4"
                       >
                         {post.title}
-                      </Link>
+                      </PostLink>
                     </h3>
                     <p className="mt-4 line-clamp-3 text-sm leading-7 text-muted-foreground">
                       {post.excerpt}
@@ -157,12 +156,12 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
                         {formatDate(resolvePostPublishedAt(post))}
                       </time>
                     </div>
-                    <Link
-                      href={routes.post(post.id)}
+                    <PostLink
+                      post={post}
                       className="mt-7 inline-flex rounded-[var(--radius-sm)] bg-foreground px-5 py-2.5 text-xs text-background transition-[filter] duration-200 hover:brightness-[1.06] dark:hover:brightness-[0.94]"
                     >
                       자세히 보기
-                    </Link>
+                    </PostLink>
                   </div>
                 </article>
               </CarouselItem>

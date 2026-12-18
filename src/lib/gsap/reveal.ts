@@ -68,9 +68,7 @@ export function setupCardGridReveal(grid: HTMLElement) {
 
 export function setupDetailPageReveal(root: HTMLElement) {
   if (prefersReducedMotion()) {
-    resetRevealElements(
-      root.querySelectorAll("[data-reveal], [data-post-card]"),
-    );
+    resetRevealElements(root.querySelectorAll("[data-reveal]"));
     return;
   }
 
@@ -86,8 +84,4 @@ export function setupDetailPageReveal(root: HTMLElement) {
     .forEach((element) => {
       revealOnScroll(element, element, { stagger: 0 });
     });
-
-  root.querySelectorAll<HTMLElement>("[data-reveal-cards]").forEach((grid) => {
-    setupCardGridReveal(grid);
-  });
 }

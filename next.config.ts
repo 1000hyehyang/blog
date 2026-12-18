@@ -2,9 +2,18 @@ import type { NextConfig } from "next";
 
 import { remoteImagePatterns } from "./src/config/images";
 
+const searchBots =
+  /bot|spider|crawler|Yeti|Google-|\w-Google|googleweblight|Slurp|yandex|sogou|ia_archiver/;
+const previewBots =
+  /BingPreview|Chrome-Lighthouse|tumblr|vkShare|quora link preview|facebookexternalhit|facebookcatalog|WhatsApp|SkypeUriPreview/;
+
 const nextConfig: NextConfig = {
   agentRules: false,
   cacheComponents: true,
+  htmlLimitedBots: new RegExp(
+    `${searchBots.source}|${previewBots.source}`,
+    "i",
+  ),
   partialPrefetching: false,
   distDir: process.env.BLOG_E2E === "1" ? ".next/e2e" : ".next",
   devIndicators: false,

@@ -80,7 +80,7 @@ export function PostDiscussion({ postId }: { postId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   const endpoint = `/api/posts/${encodeURIComponent(postId)}/discussion`;
   const [retry, setRetry] = useState(0);
 
