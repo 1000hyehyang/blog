@@ -456,7 +456,7 @@ function LoadedPostEditor({
                 <ImageEditor
                   editor={editor}
                   coverImageSrc={fields.coverImage.src}
-                  onCoverImageChange={(src) => update({ coverImage: { src } })}
+                  onCoverImageChange={(coverImage) => update({ coverImage })}
                 />
               </TableOverlay>
             ) : (

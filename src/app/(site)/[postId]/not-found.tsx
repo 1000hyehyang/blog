@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { routes } from "@/lib/routes";
 
+export { missingPageMetadata as metadata } from "@/lib/seo";
+
 export default function PostNotFound() {
   return (
     <div className="page-shell grid min-h-[60vh] place-items-center text-center">

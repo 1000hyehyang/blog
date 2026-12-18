@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { postImageSchema } from "@/domain/post";
 import { postFileSchema, slugSchema } from "@/lib/content/post-file";
 const prefix = "blog:writer:draft:";
 const draftSchema = z
@@ -23,14 +24,15 @@ const draftSchema = z
     return order.every((slug) => known.has(slug));
   }, "Pinned 순서를 읽을 수 없습니다.");
 export type LocalDraft = z.infer<typeof draftSchema>;
+const recoveryImage = postImageSchema.extend({ src: z.string() });
 const recoverySchema = draftSchema.safeExtend({
   baseDraftSavedAt: z.string().datetime().nullable(),
   post: postFileSchema.extend({
     title: z.string(),
     body: z.string(),
     tags: z.array(z.string()),
-    coverImage: z.object({ src: z.string() }),
-    galleryImage: z.object({ src: z.string() }).optional(),
+    coverImage: recoveryImage,
+    galleryImage: recoveryImage.optional(),
   }),
 });
 export type RecoveryDraft = z.infer<typeof recoverySchema>;

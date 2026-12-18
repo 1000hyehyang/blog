@@ -134,8 +134,12 @@ export function usePostImages({
     editor.setEditable(false);
     try {
       const image = await uploadImageFile(file);
-      if (target === "body") editor.chain().focus().setImage(image).run();
-      else update({ [target]: { src: image.src } });
+      if (target === "body") {
+        editor.chain().focus().setImage(image).run();
+      } else {
+        const { src, dimensions } = image;
+        update({ [target]: { src, dimensions } });
+      }
     } catch (error) {
       setMessage(
         error instanceof Error

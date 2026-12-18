@@ -26,6 +26,7 @@ import {
   useState,
 } from "react";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { PostImage } from "@/domain/post";
 import { ImageGroupDisplay } from "@/components/image-group";
 import {
   ImagePhotoActions,
@@ -42,7 +43,7 @@ import { useImageMove } from "./image-move";
 
 const ImageContext = createContext<{
   coverImageSrc: string;
-  onCoverImageChange: (src: string) => void;
+  toggleCoverImage: (image: PostImage) => void;
   active: boolean;
   onSelect: () => void;
 } | null>(null);
@@ -54,7 +55,7 @@ export function ImageEditor({
 }: {
   editor: Editor;
   coverImageSrc: string;
-  onCoverImageChange: (src: string) => void;
+  onCoverImageChange: (image: PostImage) => void;
 }) {
   const [active, setActive] = useState(false);
   useEffect(() => {
@@ -77,11 +78,19 @@ export function ImageEditor({
     };
   }, [editor]);
 
+  function toggleCoverImage({ src, dimensions }: PostImage) {
+    if (src === coverImageSrc) {
+      onCoverImageChange({ src: "" });
+      return;
+    }
+    onCoverImageChange(dimensions ? { src, dimensions } : { src });
+  }
+
   return (
     <ImageContext.Provider
       value={{
         coverImageSrc,
-        onCoverImageChange,
+        toggleCoverImage,
         active,
         onSelect: () => setActive(true),
       }}
@@ -360,9 +369,7 @@ function SingleImageNodeView({
             active={activeRepresentative}
             coverLabel="대표 이미지로 설정"
             removeLabel="사진 삭제"
-            onCover={() =>
-              context?.onCoverImageChange(representative ? "" : src)
-            }
+            onCover={() => context?.toggleCoverImage({ src, dimensions })}
             onRemove={() => {
               const position = getPos();
               if (typeof position === "number")
@@ -567,12 +574,7 @@ function ImageGroupNodeView({
         }
         onCoverClick={
           editor.isEditable
-            ? (index) => {
-                const src = group.images[index].src;
-                context?.onCoverImageChange(
-                  context.coverImageSrc === src ? "" : src,
-                );
-              }
+            ? (index) => context?.toggleCoverImage(group.images[index])
             : undefined
         }
         onRemoveClick={editor.isEditable ? remove : undefined}

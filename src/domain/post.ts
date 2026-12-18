@@ -18,6 +18,12 @@ const imageUrl = z.union([
     .url()
     .refine((s) => /^https?:\/\//.test(s)),
 ]);
+export const postImageSchema = z.object({
+  src: imageUrl,
+  dimensions: z
+    .object({ width: z.int().positive(), height: z.int().positive() })
+    .optional(),
+});
 export const postFieldsSchema = z.object({
   title: z.string().trim().min(1).max(200),
   body: z
@@ -34,8 +40,8 @@ export const postFieldsSchema = z.object({
   }),
   series: slugSchema.optional(),
   tags: z.array(z.string().trim().min(1).max(80)).max(30),
-  coverImage: z.object({ src: imageUrl }),
-  galleryImage: z.object({ src: imageUrl }).optional(),
+  coverImage: postImageSchema,
+  galleryImage: postImageSchema.optional(),
   featured: z.boolean(),
   featuredOrder: z.number().int().nonnegative().optional(),
   published: z.boolean(),

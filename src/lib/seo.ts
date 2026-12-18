@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { getCategoryNavigation, siteConfig } from "@/config/site";
-import type { Post } from "@/domain/post";
+import type { Post, PostSummary } from "@/domain/post";
 import { resolvePostModifiedAt, resolvePostPublishedAt } from "@/lib/content";
 import { routes } from "@/lib/routes";
 
@@ -18,8 +18,29 @@ export function absoluteUrl(path: string) {
     : new URL(path, `${siteConfig.url}/`).href;
 }
 
+function getCoverImage(post: PostSummary) {
+  return post.coverImage.src ? post.coverImage : post.galleryImage;
+}
+
+export function getSocialImage(post: PostSummary) {
+  const image = getCoverImage(post);
+  if (image?.src)
+    return {
+      url: absoluteUrl(image.src),
+      alt: post.title,
+      ...image.dimensions,
+    };
+
+  return {
+    url: absoluteUrl(siteConfig.defaultImage),
+    alt: siteConfig.name,
+    width: 1200,
+    height: 630,
+  };
+}
+
 export function buildPostJsonLd(post: Post) {
-  const image = post.coverImage.src || post.galleryImage?.src;
+  const image = getCoverImage(post)?.src;
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
