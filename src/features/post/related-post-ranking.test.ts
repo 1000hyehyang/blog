@@ -79,7 +79,7 @@ describe("rankRelatedPosts", () => {
     ).toEqual([sameCategory, duplicatedTag]);
   });
 
-  it("제목 토큰의 Jaccard 유사도를 반영하고 관련 없는 글은 fallback으로 둔다", () => {
+  it("제목 토큰의 Jaccard 유사도를 반영하고 관련 없는 글은 제외한다", () => {
     const current = createPost({
       number: 1,
       title: "Next.js App Router 캐시",
@@ -108,7 +108,7 @@ describe("rankRelatedPosts", () => {
       rankRelatedPosts([unrelated, partialTitle, closeTitle], current, {
         now: NOW,
       }),
-    ).toEqual([closeTitle, partialTitle, unrelated]);
+    ).toEqual([closeTitle, partialTitle]);
   });
 
   it("관련도 점수가 같으면 더 최근 글을 우선한다", () => {
@@ -130,7 +130,7 @@ describe("rankRelatedPosts", () => {
     ]);
   });
 
-  it("현재 글과 비공개 글을 제외하고 부족한 자리는 최신 fallback으로 채운다", () => {
+  it("현재 글, 비공개 글, 관련도가 없는 글은 제외한다", () => {
     const current = createPost({
       number: 1,
       title: "캐싱 완전 정복",
@@ -148,13 +148,13 @@ describe("rankRelatedPosts", () => {
       category: category("backend"),
       published: false,
     });
-    const olderFallback = createPost({
+    const olderUnrelated = createPost({
       number: 4,
       title: "홈 베이킹 입문",
       category: category("life"),
       createdAt: "2025-01-01T00:00:00Z",
     });
-    const newerFallback = createPost({
+    const newerUnrelated = createPost({
       number: 5,
       title: "제주 여행 기록",
       category: category("travel"),
@@ -163,11 +163,11 @@ describe("rankRelatedPosts", () => {
 
     expect(
       rankRelatedPosts(
-        [current, draft, olderFallback, related, newerFallback],
+        [current, draft, olderUnrelated, related, newerUnrelated],
         current,
         { now: NOW },
       ),
-    ).toEqual([related, newerFallback, olderFallback]);
+    ).toEqual([related]);
   });
 
   it("동점이면 작성일과 포스트 번호로 결과를 결정한다", () => {
@@ -197,6 +197,110 @@ describe("rankRelatedPosts", () => {
     expect(
       rankRelatedPosts([invalidDate, validDate], current, { now: NOW }),
     ).toEqual([validDate, invalidDate]);
+  });
+
+  it("같은 카테고리의 같은 시리즈 글을 우선 추천하고 다른 카테고리의 동명 시리즈는 구분한다", () => {
+    const current = createPost({
+      number: 1,
+      title: "페르소나 1편",
+      category: category("art"),
+      series: "persona",
+      tags: ["일러스트"],
+    });
+    const sameCategoryWithTag = createPost({
+      number: 2,
+      title: "배경 습작",
+      category: category("art"),
+      tags: ["일러스트"],
+    });
+    const sameSeries = createPost({
+      number: 3,
+      title: "페르소나 2편",
+      category: category("art"),
+      series: "persona",
+    });
+    const otherCategorySameSeriesSlug = createPost({
+      number: 4,
+      title: "에세이 기록",
+      category: category("essay"),
+      series: "persona",
+    });
+
+    expect(
+      rankRelatedPosts(
+        [sameCategoryWithTag, otherCategorySameSeriesSlug, sameSeries],
+        current,
+        { now: NOW },
+      ),
+    ).toEqual([sameSeries, sameCategoryWithTag]);
+  });
+
+  it("공통 태그가 겹칠 때 흔한 태그보다 희소한 태그에 더 높은 가중치를 부여한다", () => {
+    const current = createPost({
+      number: 1,
+      title: "코드 하이라이팅 적용기",
+      tags: ["개발", "Shiki"],
+    });
+    const rareTagPost = createPost({
+      number: 2,
+      title: "마크다운 테마 설정",
+      category: category("study"),
+      tags: ["Shiki"],
+      createdAt: "2026-01-01T00:00:00Z",
+    });
+    const commonTagPost = createPost({
+      number: 3,
+      title: "회고 기록",
+      category: category("retrospective"),
+      tags: ["개발"],
+      createdAt: "2026-07-01T00:00:00Z",
+    });
+    const extraCommon1 = createPost({
+      number: 4,
+      title: "도구 정리 1",
+      category: category("essay"),
+      tags: ["개발"],
+      createdAt: "2025-01-01T00:00:00Z",
+    });
+    const extraCommon2 = createPost({
+      number: 5,
+      title: "도구 정리 2",
+      category: category("essay"),
+      tags: ["개발"],
+      createdAt: "2025-02-01T00:00:00Z",
+    });
+
+    expect(
+      rankRelatedPosts(
+        [commonTagPost, extraCommon1, extraCommon2, rareTagPost],
+        current,
+        { limit: 2, now: NOW },
+      ),
+    ).toEqual([rareTagPost, commonTagPost]);
+  });
+
+  it("최신성 점수와 동점 정렬에 createdAt 대신 publishedAt을 우선 사용한다", () => {
+    const current = createPost({ number: 1, title: "현재 아티클" });
+    const createdEarlierPublishedLater = createPost({
+      number: 2,
+      title: "오래 초안으로 둔 글",
+      createdAt: "2024-01-01T00:00:00Z",
+      publishedAt: "2026-07-20T00:00:00Z",
+    });
+    const createdLaterPublishedEarlier = createPost({
+      number: 3,
+      title: "먼저 발행한 글",
+      createdAt: "2026-05-01T00:00:00Z",
+      publishedAt: "2026-05-01T00:00:00Z",
+    });
+
+    expect(
+      rankRelatedPosts(
+        [createdLaterPublishedEarlier, createdEarlierPublishedLater],
+        current,
+        { now: NOW },
+      ),
+    ).toEqual([createdEarlierPublishedLater, createdLaterPublishedEarlier]);
   });
 
   it("limit을 검증하고 입력 배열을 변경하지 않는다", () => {

@@ -3,7 +3,10 @@ import type { BlogCategory, BlogSeries } from "@/config/categories";
 import { resolvePostModifiedAt } from "@/lib/content";
 import { compareFeaturedPosts } from "@/domain/pinned-posts";
 
-import { rankRelatedPosts } from "./related-post-ranking";
+import {
+  rankRelatedPosts,
+  type RelatedPostTarget,
+} from "./related-post-ranking";
 
 export type SeriesSummary = BlogSeries & {
   postCount: number;
@@ -77,7 +80,7 @@ export function getRecentArtPosts(posts: PostSummary[], limit: number) {
 
 export async function getRelatedPosts(
   posts: PostSummary[],
-  current: Pick<PostSummary, "slug" | "category" | "tags" | "title">,
+  current: RelatedPostTarget,
   limit = 3,
 ): Promise<PostSummary[]> {
   "use cache";

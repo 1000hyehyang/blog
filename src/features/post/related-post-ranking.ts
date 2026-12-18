@@ -1,25 +1,48 @@
 import { comparePostSlugs, type PostSummary } from "@/domain/post";
+import { resolvePostPublishedAt } from "@/lib/content";
 
 const DEFAULT_RELATED_POST_LIMIT = 3;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1_000;
 
 const SCORING_RULES = {
+  sameSeries: 6,
   sameCategory: 5,
-  sharedTag: 3,
+  sharedTagBase: 2.5,
+  sharedTagRarityBonus: 1.5,
   titleSimilarity: 2,
   recency: 1,
   recencyHalfLifeDays: 365,
 } as const;
+
+export type RelatedPostTarget = Pick<
+  PostSummary,
+  "slug" | "category" | "series" | "tags" | "title"
+>;
 
 type RelatedPostOptions = {
   limit?: number;
   now?: Date;
 };
 
+type PreparedCandidate = {
+  post: PostSummary;
+  tags: Set<string>;
+};
+
+type ScoringContext = {
+  currentCategory: string;
+  currentSeries: string;
+  currentTags: Set<string>;
+  currentTokens: Set<string>;
+  tagDocumentFrequencies: Map<string, number>;
+  totalDocuments: number;
+  nowTimestamp: number;
+};
+
 type ScoredPost = {
   post: PostSummary;
   totalScore: number;
-  createdAtTimestamp: number | null;
+  publishedAtTimestamp: number | null;
 };
 
 function normalizeText(value: string): string {
@@ -46,6 +69,52 @@ function countIntersection(left: Set<string>, right: Set<string>): number {
   return count;
 }
 
+function buildTagDocumentFrequencies(
+  tagSets: readonly Set<string>[],
+): Map<string, number> {
+  const frequencies = new Map<string, number>();
+
+  for (const tags of tagSets) {
+    for (const tag of tags) {
+      frequencies.set(tag, (frequencies.get(tag) ?? 0) + 1);
+    }
+  }
+
+  return frequencies;
+}
+
+function calculateTagRarity(
+  documentFrequency: number,
+  totalDocuments: number,
+): number {
+  if (totalDocuments <= 1 || documentFrequency <= 0) return 0;
+
+  const clampedFrequency = Math.min(documentFrequency, totalDocuments);
+  return Math.log(totalDocuments / clampedFrequency) / Math.log(totalDocuments);
+}
+
+function calculateSharedTagScore(
+  currentTags: Set<string>,
+  candidateTags: Set<string>,
+  tagDocumentFrequencies: Map<string, number>,
+  totalDocuments: number,
+): number {
+  let score = 0;
+
+  for (const tag of currentTags) {
+    if (!candidateTags.has(tag)) continue;
+
+    const rarity = calculateTagRarity(
+      tagDocumentFrequencies.get(tag) ?? totalDocuments,
+      totalDocuments,
+    );
+    score +=
+      SCORING_RULES.sharedTagBase + SCORING_RULES.sharedTagRarityBonus * rarity;
+  }
+
+  return score;
+}
+
 function calculateTitleSimilarity(
   currentTokens: Set<string>,
   candidateTitle: string,
@@ -66,14 +135,14 @@ function parseTimestamp(value: string): number | null {
 }
 
 function calculateRecencyScore(
-  createdAtTimestamp: number | null,
+  publishedAtTimestamp: number | null,
   nowTimestamp: number,
 ): number {
-  if (createdAtTimestamp === null || !Number.isFinite(nowTimestamp)) return 0;
+  if (publishedAtTimestamp === null || !Number.isFinite(nowTimestamp)) return 0;
 
   const ageInDays = Math.max(
     0,
-    (nowTimestamp - createdAtTimestamp) / MILLISECONDS_PER_DAY,
+    (nowTimestamp - publishedAtTimestamp) / MILLISECONDS_PER_DAY,
   );
   const decay = 1 + ageInDays / SCORING_RULES.recencyHalfLifeDays;
 
@@ -95,8 +164,8 @@ function compareScoredPosts(left: ScoredPost, right: ScoredPost): number {
   if (scoreDifference !== 0) return scoreDifference;
 
   const dateDifference = compareTimestampsDescending(
-    left.createdAtTimestamp,
-    right.createdAtTimestamp,
+    left.publishedAtTimestamp,
+    right.publishedAtTimestamp,
   );
   if (dateDifference !== 0) return dateDifference;
 
@@ -108,29 +177,75 @@ function normalizeLimit(limit: number): number {
   return Math.floor(limit);
 }
 
-function getCandidates(
+function prepareCandidates(
   posts: PostSummary[],
   currentSlug: string,
-): PostSummary[] {
+): PreparedCandidate[] {
   const seenPostSlugs = new Set<string>();
+  const candidates: PreparedCandidate[] = [];
 
-  return posts.filter((post) => {
+  for (const post of posts) {
     if (
       !post.published ||
       post.slug === currentSlug ||
       seenPostSlugs.has(post.slug)
     ) {
-      return false;
+      continue;
     }
 
     seenPostSlugs.add(post.slug);
-    return true;
-  });
+    candidates.push({
+      post,
+      tags: toUniqueNormalizedSet(post.tags),
+    });
+  }
+
+  return candidates;
+}
+
+function scoreCandidate(
+  candidate: PreparedCandidate,
+  context: ScoringContext,
+): ScoredPost | null {
+  const { post, tags } = candidate;
+  const hasSameCategory =
+    context.currentCategory.length > 0 &&
+    context.currentCategory === normalizeText(post.category.slug);
+  const hasSameSeries =
+    hasSameCategory &&
+    context.currentSeries.length > 0 &&
+    context.currentSeries === normalizeText(post.series ?? "");
+
+  const relevanceScore =
+    (hasSameCategory ? SCORING_RULES.sameCategory : 0) +
+    (hasSameSeries ? SCORING_RULES.sameSeries : 0) +
+    calculateSharedTagScore(
+      context.currentTags,
+      tags,
+      context.tagDocumentFrequencies,
+      context.totalDocuments,
+    ) +
+    calculateTitleSimilarity(context.currentTokens, post.title) *
+      SCORING_RULES.titleSimilarity;
+
+  if (relevanceScore <= 0) return null;
+
+  const publishedAtTimestamp = parseTimestamp(resolvePostPublishedAt(post));
+  const recencyScore = calculateRecencyScore(
+    publishedAtTimestamp,
+    context.nowTimestamp,
+  );
+
+  return {
+    post,
+    totalScore: relevanceScore + recencyScore,
+    publishedAtTimestamp,
+  };
 }
 
 export function rankRelatedPosts(
   posts: PostSummary[],
-  current: Pick<PostSummary, "slug" | "category" | "tags" | "title">,
+  current: RelatedPostTarget,
   {
     limit = DEFAULT_RELATED_POST_LIMIT,
     now = new Date(),
@@ -138,36 +253,27 @@ export function rankRelatedPosts(
 ): PostSummary[] {
   const normalizedLimit = normalizeLimit(limit);
   if (normalizedLimit === 0) return [];
-  const nowTimestamp = now.getTime();
-  const currentCategory = normalizeText(current.category.slug);
-  const currentTags = toUniqueNormalizedSet(current.tags);
-  const currentTokens = tokenizeTitle(current.title);
 
-  return getCandidates(posts, current.slug)
-    .map((post): ScoredPost => {
-      const hasSameCategory =
-        currentCategory.length > 0 &&
-        currentCategory === normalizeText(post.category.slug);
-      const sharedTagCount = countIntersection(
-        currentTags,
-        toUniqueNormalizedSet(post.tags),
-      );
-      const relevanceScore =
-        (hasSameCategory ? SCORING_RULES.sameCategory : 0) +
-        sharedTagCount * SCORING_RULES.sharedTag +
-        calculateTitleSimilarity(currentTokens, post.title) *
-          SCORING_RULES.titleSimilarity;
-      const createdAtTimestamp = parseTimestamp(post.createdAt);
-      const recencyScore =
-        relevanceScore > 0
-          ? calculateRecencyScore(createdAtTimestamp, nowTimestamp)
-          : 0;
-      return {
-        post,
-        totalScore: relevanceScore + recencyScore,
-        createdAtTimestamp,
-      };
-    })
+  const candidates = prepareCandidates(posts, current.slug);
+  if (candidates.length === 0) return [];
+
+  const currentTags = toUniqueNormalizedSet(current.tags);
+  const context: ScoringContext = {
+    currentCategory: normalizeText(current.category.slug),
+    currentSeries: normalizeText(current.series ?? ""),
+    currentTags,
+    currentTokens: tokenizeTitle(current.title),
+    tagDocumentFrequencies: buildTagDocumentFrequencies([
+      currentTags,
+      ...candidates.map((candidate) => candidate.tags),
+    ]),
+    totalDocuments: candidates.length + 1,
+    nowTimestamp: now.getTime(),
+  };
+
+  return candidates
+    .map((candidate) => scoreCandidate(candidate, context))
+    .filter((scored): scored is ScoredPost => scored !== null)
     .sort(compareScoredPosts)
     .slice(0, normalizedLimit)
     .map(({ post }) => post);

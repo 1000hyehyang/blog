@@ -6,11 +6,12 @@ import { getRelatedPosts } from "./post-queries";
 import { RevealGrid } from "./reveal-grid";
 
 export async function RelatedPosts({ current }: { current: PostSummary }) {
-  const { slug, category, tags, title } = current;
+  const { slug, category, series, tags, title } = current;
   const allPosts = await getAllPosts();
   const relatedPosts = await getRelatedPosts(allPosts, {
     slug,
     category,
+    series,
     tags,
     title,
   });
