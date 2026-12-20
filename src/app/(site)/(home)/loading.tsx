@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site";
+import { HomeProfileSkeleton } from "@/features/home/home-profile";
 
 const RECENT_CARD_COUNT = 9;
 const ART_CARD_COUNT = 8;
@@ -12,6 +13,8 @@ export default function Loading() {
         <div className="h-9 w-72 max-w-full rounded bg-muted sm:h-10" />
         <div className="mt-3 h-4 w-80 max-w-full rounded bg-muted" />
       </section>
+
+      <HomeProfileSkeleton />
 
       <section className="section-space" aria-hidden>
         <div className="mb-5 flex items-center justify-between gap-4">

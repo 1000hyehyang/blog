@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
 import { HomeHero } from "@/features/home/home-hero";
+import { HomeProfile } from "@/features/home/home-profile";
 import { ArtGallery } from "@/features/post/art-gallery";
 import { FeaturedPosts } from "@/features/post/featured-posts";
 import { EmptyState } from "@/features/post/empty-state";
@@ -52,6 +53,14 @@ export default async function Home() {
       />
 
       <HomeHero title={siteConfig.title} description={siteConfig.description} />
+
+      <HomeProfile
+        name={siteConfig.author.nickname}
+        handle={siteConfig.author.name}
+        avatar={siteConfig.author.avatar}
+        bio={siteConfig.author.bio}
+        postCount={posts.length}
+      />
 
       {featured.length > 0 && (
         <div className="section-space">
