@@ -7,6 +7,16 @@ const searchBots =
 const previewBots =
   /BingPreview|Chrome-Lighthouse|tumblr|vkShare|quora link preview|facebookexternalhit|facebookcatalog|WhatsApp|SkypeUriPreview/;
 
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
+];
+
 const nextConfig: NextConfig = {
   agentRules: false,
   cacheComponents: true,
@@ -20,7 +30,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   outputFileTracingIncludes: { "/*": ["./content/posts/**/*.md"] },
   async headers() {
-    const headers = [{ key: "X-Content-Type-Options", value: "nosniff" }];
+    const headers = [...securityHeaders];
     if (process.env.VERCEL_ENV === "preview")
       headers.push({ key: "X-Robots-Tag", value: "noindex" });
     return [{ source: "/:path*", headers }];

@@ -7,18 +7,29 @@ afterEach(() => {
 });
 
 describe("site URL", () => {
-  it("sets nosniff everywhere and only adds noindex on previews", async () => {
-    const nosniff = { key: "X-Content-Type-Options", value: "nosniff" };
+  it("sets security headers everywhere and only adds noindex on previews", async () => {
+    const securityHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=()",
+      },
+    ];
     vi.stubEnv("VERCEL_ENV", "preview");
     expect(await nextConfig.headers!()).toEqual([
       {
         source: "/:path*",
-        headers: [nosniff, { key: "X-Robots-Tag", value: "noindex" }],
+        headers: [
+          ...securityHeaders,
+          { key: "X-Robots-Tag", value: "noindex" },
+        ],
       },
     ]);
     vi.stubEnv("VERCEL_ENV", "production");
     expect(await nextConfig.headers!()).toEqual([
-      { source: "/:path*", headers: [nosniff] },
+      { source: "/:path*", headers: securityHeaders },
     ]);
   });
   it("removes trailing slashes from the configured URL", async () => {
