@@ -229,6 +229,23 @@ describe("포스트 UI", () => {
     );
   });
 
+  it("썸네일이 없는 포스트도 상세와 로딩 스켈레톤에서 Art와 같은 텍스트 헤더를 사용한다", () => {
+    const withoutCover = { ...post, coverImage: { src: "" } };
+    const { container, rerender } = render(
+      <PostHeroSkeleton post={withoutCover} />,
+    );
+    const loadingHeader = container.querySelector("header");
+    expect(loadingHeader).toHaveClass("border-b");
+    expect(loadingHeader).not.toHaveClass("bg-muted");
+
+    rerender(<PostHero post={withoutCover} />);
+    expect(container.querySelector('header img[alt=""]')).toBeNull();
+    expect(container.querySelector("header")).toHaveAttribute(
+      "class",
+      loadingHeader?.className,
+    );
+  });
+
   it("PostCard에 핵심 포스트 정보를 표시한다", () => {
     render(<PostCard post={post} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/D_1");

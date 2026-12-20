@@ -9,6 +9,12 @@ import { formatDate, resolvePostPublishedAt } from "@/lib/content";
 const titleClassName =
   "wrap-break-word text-2xl font-semibold leading-snug tracking-tight sm:text-3xl lg:text-4xl";
 
+function shouldShowHeroCover(
+  post: Pick<PostSummary, "category" | "coverImage">,
+) {
+  return post.category.slug !== "art" && Boolean(post.coverImage.src);
+}
+
 function PostHeroFrame({
   showCover,
   cover,
@@ -47,7 +53,7 @@ function PostHeroFrame({
 }
 
 export function PostHero({ post }: { post: PostSummary }) {
-  const showCover = post.category.slug !== "art";
+  const showCover = shouldShowHeroCover(post);
 
   return (
     <PostHeroFrame
@@ -96,9 +102,9 @@ export function PostHero({ post }: { post: PostSummary }) {
 export function PostHeroSkeleton({
   post,
 }: {
-  post: Pick<PostSummary, "category" | "title">;
+  post: Pick<PostSummary, "category" | "title" | "coverImage">;
 }) {
-  const showCover = post.category.slug !== "art";
+  const showCover = shouldShowHeroCover(post);
   const placeholder = showCover ? "bg-background/20" : "bg-muted";
 
   return (
