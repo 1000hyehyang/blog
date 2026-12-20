@@ -68,17 +68,27 @@ export function buildPostJsonLd(post: Post) {
 
 export function getPostBreadcrumbs(post: Post) {
   const category = getCategoryNavigation(post.category.slug);
-  const series = category?.series.find((item) => item.slug === post.series);
+  const publicCategory = category && !category.hidden ? category : undefined;
+  const series = publicCategory?.series.find(
+    (item) => item.slug === post.series,
+  );
   return [
     { name: "홈", href: routes.home },
-    category
-      ? { name: category.label, href: routes.category(category.category) }
-      : { name: "모든 글", href: routes.posts },
+    ...(publicCategory
+      ? [
+          {
+            name: publicCategory.label,
+            href: routes.category(publicCategory.category),
+          },
+        ]
+      : category?.hidden
+        ? []
+        : [{ name: "모든 글", href: routes.posts }]),
     ...(series
       ? [
           {
             name: series.label,
-            href: routes.series(category!.category, series.slug),
+            href: routes.series(publicCategory!.category, series.slug),
           },
         ]
       : []),

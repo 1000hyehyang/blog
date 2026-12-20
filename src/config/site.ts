@@ -31,8 +31,10 @@ export function getCategoryNavigation(category: string) {
   return siteConfig.navigation.find((item) => item.category === category);
 }
 
-export function getHeaderNavigation() {
-  return siteConfig.navigation.filter(
-    (item) => item.showInNavigation !== false,
-  );
+export function getPublicCategories() {
+  return siteConfig.navigation.filter((item) => !item.hidden);
+}
+
+export function getPublicCategory(category: string) {
+  return getPublicCategories().find((item) => item.category === category);
 }

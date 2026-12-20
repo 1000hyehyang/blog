@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { getCategoryNavigation, siteConfig } from "@/config/site";
+import {
+  getPublicCategories,
+  getPublicCategory,
+  siteConfig,
+} from "@/config/site";
 import { PostListing } from "@/features/post/post-listing";
 import { SeriesGrid } from "@/features/post/series-grid";
 import { summarizeSeries } from "@/features/post/post-queries";
@@ -21,7 +25,7 @@ type CategoryPageProps = {
 };
 
 export function generateStaticParams() {
-  return siteConfig.navigation.map((item) => ({ category: item.category }));
+  return getPublicCategories().map((item) => ({ category: item.category }));
 }
 
 export async function generateMetadata({
@@ -29,7 +33,7 @@ export async function generateMetadata({
   searchParams,
 }: CategoryPageProps): Promise<Metadata> {
   const { category } = await params;
-  const navigation = getCategoryNavigation(category);
+  const navigation = getPublicCategory(category);
   if (!navigation) return missingPageMetadata;
   const { page: rawPage } = await searchParams;
   const { page, valid } = parsePageParam(rawPage);
@@ -71,7 +75,7 @@ export default async function CategoryPage({
   searchParams,
 }: CategoryPageProps) {
   const { category } = await params;
-  const navigation = getCategoryNavigation(category);
+  const navigation = getPublicCategory(category);
   if (!navigation) notFound();
 
   const { page: rawPage, tab } = await searchParams;

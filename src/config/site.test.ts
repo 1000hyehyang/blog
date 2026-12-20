@@ -48,17 +48,18 @@ describe("site URL", () => {
     expect(siteConfig.url).toBe("https://blog.1000hyehyang.me");
   });
 
-  it("registers Notice as a category while excluding it from the header navigation", async () => {
-    const { getCategoryNavigation, getHeaderNavigation } =
+  it("registers Notice as a hidden category excluded from public category pages and navigation", async () => {
+    const { getCategoryNavigation, getPublicCategories, getPublicCategory } =
       await import("./site");
 
     expect(getCategoryNavigation("notice")).toMatchObject({
       category: "notice",
       label: "Notice",
-      showInNavigation: false,
+      hidden: true,
     });
+    expect(getPublicCategory("notice")).toBeUndefined();
     expect(
-      getHeaderNavigation().some((item) => item.category === "notice"),
+      getPublicCategories().some((item) => item.category === "notice"),
     ).toBe(false);
   });
 });

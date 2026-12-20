@@ -93,4 +93,15 @@ describe("sitemap", () => {
       { url: `${siteConfig.url}/posts` },
     ]);
   });
+
+  it("includes notice posts without exposing a /category/notice route", async () => {
+    const notice = post(1, "notice", "2026-03-01T00:00:00.000Z");
+    vi.mocked(getAllPosts).mockResolvedValue([notice]);
+
+    const entries = await sitemap();
+    const urls = entries.map((entry) => entry.url);
+
+    expect(urls).toContain(`${siteConfig.url}/article-1`);
+    expect(urls).not.toContain(`${siteConfig.url}/category/notice`);
+  });
 });

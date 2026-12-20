@@ -2,7 +2,11 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { getAllPosts } from "@/infrastructure/github/posts";
 import type { PostSummary } from "@/domain/post";
-import { generateMetadata as categoryMetadata } from "./[category]/page";
+import { missingPageMetadata } from "@/lib/seo";
+import {
+  generateMetadata as categoryMetadata,
+  generateStaticParams,
+} from "./[category]/page";
 import { generateMetadata as seriesMetadata } from "./[category]/series/[series]/page";
 
 vi.mock("server-only", () => ({}));
@@ -52,4 +56,14 @@ it("switches empty categories and series back to indexable when a public post ap
       follow: true,
     });
   }
+});
+
+it("treats hidden categories like notice as missing category pages", async () => {
+  expect(generateStaticParams()).not.toContainEqual({ category: "notice" });
+  expect(
+    await categoryMetadata({
+      params: Promise.resolve({ category: "notice" }),
+      searchParams: Promise.resolve({}),
+    }),
+  ).toEqual(missingPageMetadata);
 });

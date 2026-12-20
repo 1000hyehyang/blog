@@ -2,7 +2,7 @@
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { getCategoryNavigation } from "@/config/site";
+import { getPublicCategory } from "@/config/site";
 import type { BlogCategory } from "@/config/categories";
 import { PostGridSkeleton } from "@/features/post/post-grid-skeleton";
 
@@ -15,7 +15,7 @@ export default function CategoryLoading() {
 }
 function CategoryLoadingContent() {
   const category = usePathname().split("/")[2];
-  return <CategorySkeleton navigation={getCategoryNavigation(category)} />;
+  return <CategorySkeleton navigation={getPublicCategory(category)} />;
 }
 function CategorySkeleton({ navigation }: { navigation?: BlogCategory }) {
   const art = navigation?.category === "art";

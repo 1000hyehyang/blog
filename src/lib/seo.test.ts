@@ -104,6 +104,12 @@ describe("SEO structured data", () => {
         category: { name: "Other", slug: "other" },
       })[1].href,
     ).toBe("/posts");
+    expect(
+      getPostBreadcrumbs({
+        ...post,
+        category: { name: "Notice", slug: "notice" },
+      }).map((item) => item.href),
+    ).toEqual(["/", "/article-id-1"]);
   });
 
   it("identifies the homepage as a WebSite with the configured name", () => {

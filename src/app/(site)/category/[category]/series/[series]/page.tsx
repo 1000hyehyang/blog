@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCategoryNavigation, siteConfig } from "@/config/site";
+import { getPublicCategory, siteConfig } from "@/config/site";
 import { PostListing } from "@/features/post/post-listing";
 import {
   getAllPosts,
@@ -17,7 +17,7 @@ type Props = {
   searchParams: Promise<{ page?: string }>;
 };
 function resolveSeries(category: string, slug: string) {
-  const navigation = getCategoryNavigation(category);
+  const navigation = getPublicCategory(category);
   const series = navigation?.series.find((item) => item.slug === slug);
   if (!navigation || !series) notFound();
   return { navigation, series };
@@ -27,7 +27,7 @@ export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
   const { category, series: slug } = await params;
-  const navigation = getCategoryNavigation(category);
+  const navigation = getPublicCategory(category);
   const series = navigation?.series.find((item) => item.slug === slug);
   if (!navigation || !series) return missingPageMetadata;
   const { page: rawPage } = await searchParams;

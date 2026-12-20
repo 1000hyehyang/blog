@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { useParams } from "next/navigation";
-import { getCategoryNavigation } from "@/config/site";
+import { getPublicCategory } from "@/config/site";
 import { PostGridSkeleton } from "@/features/post/post-grid-skeleton";
 
 export default function SeriesLoading() {
@@ -17,7 +17,7 @@ function SeriesLoadingContent() {
     category: string;
     series: string;
   }>();
-  const series = getCategoryNavigation(category)?.series.find(
+  const series = getPublicCategory(category)?.series.find(
     (item) => item.slug === slug,
   );
   return (

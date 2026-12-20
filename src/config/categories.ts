@@ -8,7 +8,7 @@ export type BlogCategory = {
   label: string;
   tagline: string;
   series: readonly BlogSeries[];
-  showInNavigation?: boolean;
+  hidden?: boolean;
 };
 
 export const NOTICE_CATEGORY_SLUG = "notice";
@@ -49,6 +49,6 @@ export const categories: readonly BlogCategory[] = [
     category: NOTICE_CATEGORY_SLUG,
     tagline: "블로그 소식과 안내",
     series: [],
-    showInNavigation: false,
+    hidden: true,
   },
 ];

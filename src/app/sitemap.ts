@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { siteConfig } from "@/config/site";
+import { getPublicCategories } from "@/config/site";
 import { resolvePostModifiedAt } from "@/lib/content";
 import { getAllPosts } from "@/infrastructure/github/posts";
 import { routes } from "@/lib/routes";
@@ -13,7 +13,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: absoluteUrl(route),
   }));
 
-  const categoryRoutes = siteConfig.navigation
+  const publicCategories = getPublicCategories();
+
+  const categoryRoutes = publicCategories
     .filter((item) =>
       posts.some((post) => post.category.slug === item.category),
     )
@@ -24,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: resolvePostModifiedAt(post),
   }));
 
-  const seriesRoutes = siteConfig.navigation.flatMap((category) =>
+  const seriesRoutes = publicCategories.flatMap((category) =>
     category.series
       .filter((series) =>
         posts.some(

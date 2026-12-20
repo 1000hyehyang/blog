@@ -10,12 +10,12 @@ import { createPortal } from "react-dom";
 import { HeaderSearch } from "@/features/search/header-search";
 import { MusicToggle } from "@/components/layout/music-toggle";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { getHeaderNavigation, siteConfig } from "@/config/site";
+import { getPublicCategories, siteConfig } from "@/config/site";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { usePrefersReducedMotion } from "@/lib/react/use-prefers-reduced-motion";
 import { routes } from "@/lib/routes";
 
-const headerNavigation = getHeaderNavigation();
+const headerNavigation = getPublicCategories();
 
 export function SiteHeader() {
   const pathname = usePathname();
