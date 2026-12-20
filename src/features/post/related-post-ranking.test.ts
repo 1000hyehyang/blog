@@ -35,26 +35,46 @@ function createPost(overrides: Partial<Post> & { number: number }): Post {
 }
 
 describe("rankRelatedPosts", () => {
-  it("카테고리, 공통 태그, 최신성 점수를 합산해 정렬한다", () => {
+  it("공통 태그와 같은 카테고리 보너스를 합산해 정렬하고 카테고리만 같은 글은 제외한다", () => {
     const current = createPost({
       number: 1,
       title: "캐시 무효화 이해하기",
       tags: ["React", "TypeScript"],
     });
-    const sameCategory = createPost({
+    const sameCategoryOnly = createPost({
       number: 2,
       title: "데이터베이스 트랜잭션",
     });
-    const twoSharedTags = createPost({
+    const oneTagSameCategory = createPost({
       number: 3,
+      title: "상태 관리 설계",
+      tags: ["React"],
+    });
+    const oneTagOtherCategory = createPost({
+      number: 4,
+      title: "컴포넌트 테스트 작성법",
+      category: category("frontend"),
+      tags: ["React"],
+    });
+    const twoSharedTags = createPost({
+      number: 5,
       title: "접근성 높은 폼 만들기",
       category: category("frontend"),
       tags: ["react", "typescript"],
     });
 
     expect(
-      rankRelatedPosts([sameCategory, twoSharedTags], current, { now: NOW }),
-    ).toEqual([twoSharedTags, sameCategory]);
+      rankRelatedPosts(
+        [
+          sameCategoryOnly,
+          oneTagOtherCategory,
+          oneTagSameCategory,
+          twoSharedTags,
+        ],
+        current,
+        { now: NOW },
+      ),
+    ).toEqual([twoSharedTags, oneTagSameCategory, oneTagOtherCategory]);
   });
 
   it("태그의 대소문자, 공백, Unicode를 정규화하고 중복은 한 번만 센다", () => {
@@ -63,9 +83,10 @@ describe("rankRelatedPosts", () => {
       title: "서버 렌더링 안내서",
       tags: [" TypeScript "],
     });
-    const sameCategory = createPost({
+    const sameCategoryWithTag = createPost({
       number: 2,
       title: "브라우저 렌더링 과정",
+      tags: ["TypeScript"],
     });
     const duplicatedTag = createPost({
       number: 3,
@@ -75,8 +96,10 @@ describe("rankRelatedPosts", () => {
     });
 
     expect(
-      rankRelatedPosts([duplicatedTag, sameCategory], current, { now: NOW }),
-    ).toEqual([sameCategory, duplicatedTag]);
+      rankRelatedPosts([duplicatedTag, sameCategoryWithTag], current, {
+        now: NOW,
+      }),
+    ).toEqual([sameCategoryWithTag, duplicatedTag]);
   });
 
   it("제목 토큰의 Jaccard 유사도를 반영하고 관련 없는 글은 제외한다", () => {
@@ -112,15 +135,21 @@ describe("rankRelatedPosts", () => {
   });
 
   it("관련도 점수가 같으면 더 최근 글을 우선한다", () => {
-    const current = createPost({ number: 1, title: "현재 아티클" });
+    const current = createPost({
+      number: 1,
+      title: "현재 아티클",
+      tags: ["시스템"],
+    });
     const older = createPost({
       number: 2,
       title: "운영체제 스케줄러",
+      tags: ["시스템"],
       createdAt: "2025-01-01T00:00:00Z",
     });
     const newer = createPost({
       number: 3,
       title: "데이터베이스 인덱스",
+      tags: ["시스템"],
       createdAt: "2026-07-01T00:00:00Z",
     });
 
@@ -130,22 +159,31 @@ describe("rankRelatedPosts", () => {
     ]);
   });
 
-  it("현재 글, 비공개 글, 관련도가 없는 글은 제외한다", () => {
+  it("현재 글, 비공개 글, 카테고리만 같거나 관련도가 없는 글은 제외한다", () => {
     const current = createPost({
       number: 1,
       title: "캐싱 완전 정복",
       category: category("backend"),
+      tags: ["캐시"],
     });
     const related = createPost({
       number: 2,
       title: "데이터 구조",
       category: category("backend"),
+      tags: ["캐시"],
       createdAt: "2024-01-01T00:00:00Z",
+    });
+    const sameCategoryOnly = createPost({
+      number: 6,
+      title: "트랜잭션 격리 수준",
+      category: category("backend"),
+      createdAt: "2026-07-15T00:00:00Z",
     });
     const draft = createPost({
       number: 3,
       title: "비공개 캐싱 글",
       category: category("backend"),
+      tags: ["캐시"],
       published: false,
     });
     const olderUnrelated = createPost({
@@ -163,7 +201,14 @@ describe("rankRelatedPosts", () => {
 
     expect(
       rankRelatedPosts(
-        [current, draft, olderUnrelated, related, newerUnrelated],
+        [
+          current,
+          draft,
+          sameCategoryOnly,
+          olderUnrelated,
+          related,
+          newerUnrelated,
+        ],
         current,
         { now: NOW },
       ),
@@ -171,9 +216,21 @@ describe("rankRelatedPosts", () => {
   });
 
   it("동점이면 작성일과 포스트 번호로 결과를 결정한다", () => {
-    const current = createPost({ number: 1, title: "현재 아티클" });
-    const third = createPost({ number: 3, title: "네트워크 계층" });
-    const second = createPost({ number: 2, title: "프로세스 동기화" });
+    const current = createPost({
+      number: 1,
+      title: "현재 아티클",
+      tags: ["CS"],
+    });
+    const third = createPost({
+      number: 3,
+      title: "네트워크 계층",
+      tags: ["CS"],
+    });
+    const second = createPost({
+      number: 2,
+      title: "프로세스 동기화",
+      tags: ["CS"],
+    });
 
     expect(rankRelatedPosts([third, second], current, { now: NOW })).toEqual([
       second,
@@ -182,15 +239,21 @@ describe("rankRelatedPosts", () => {
   });
 
   it("잘못된 작성일을 안전하게 처리한다", () => {
-    const current = createPost({ number: 1, title: "현재 아티클" });
+    const current = createPost({
+      number: 1,
+      title: "현재 아티클",
+      tags: ["CS"],
+    });
     const invalidDate = createPost({
       number: 2,
       title: "분산 시스템",
+      tags: ["CS"],
       createdAt: "invalid-date",
     });
     const validDate = createPost({
       number: 3,
       title: "컴파일러 구조",
+      tags: ["CS"],
       createdAt: "2025-01-01T00:00:00Z",
     });
 
@@ -280,16 +343,22 @@ describe("rankRelatedPosts", () => {
   });
 
   it("최신성 점수와 동점 정렬에 createdAt 대신 publishedAt을 우선 사용한다", () => {
-    const current = createPost({ number: 1, title: "현재 아티클" });
+    const current = createPost({
+      number: 1,
+      title: "현재 아티클",
+      tags: ["발행일"],
+    });
     const createdEarlierPublishedLater = createPost({
       number: 2,
       title: "오래 초안으로 둔 글",
+      tags: ["발행일"],
       createdAt: "2024-01-01T00:00:00Z",
       publishedAt: "2026-07-20T00:00:00Z",
     });
     const createdLaterPublishedEarlier = createPost({
       number: 3,
       title: "먼저 발행한 글",
+      tags: ["발행일"],
       createdAt: "2026-05-01T00:00:00Z",
       publishedAt: "2026-05-01T00:00:00Z",
     });
@@ -304,9 +373,21 @@ describe("rankRelatedPosts", () => {
   });
 
   it("limit을 검증하고 입력 배열을 변경하지 않는다", () => {
-    const current = createPost({ number: 1, title: "현재 아티클" });
-    const second = createPost({ number: 2, title: "관계형 데이터베이스" });
-    const third = createPost({ number: 3, title: "네트워크 프로토콜" });
+    const current = createPost({
+      number: 1,
+      title: "현재 아티클",
+      tags: ["CS"],
+    });
+    const second = createPost({
+      number: 2,
+      title: "관계형 데이터베이스",
+      tags: ["CS"],
+    });
+    const third = createPost({
+      number: 3,
+      title: "네트워크 프로토콜",
+      tags: ["CS"],
+    });
     const posts = [third, current, second];
     const originalOrder = [...posts];
 

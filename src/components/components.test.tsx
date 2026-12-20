@@ -248,6 +248,7 @@ describe("포스트 UI", () => {
 
     expect(screen.getByText("Featured")).toBeVisible();
     expect(screen.getByText(post.title)).toBeInTheDocument();
+    expect(screen.queryByText("자세히 보기")).not.toBeInTheDocument();
     expect(images[0]).toHaveAttribute("loading", "eager");
     expect(images[1]).toHaveAttribute("loading", "eager");
     expect(

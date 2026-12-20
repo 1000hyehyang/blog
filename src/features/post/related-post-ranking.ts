@@ -6,7 +6,7 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1_000;
 
 const SCORING_RULES = {
   sameSeries: 6,
-  sameCategory: 5,
+  sameCategoryBonus: 1.5,
   sharedTagBase: 2.5,
   sharedTagRarityBonus: 1.5,
   titleSimilarity: 2,
@@ -216,8 +216,7 @@ function scoreCandidate(
     context.currentSeries.length > 0 &&
     context.currentSeries === normalizeText(post.series ?? "");
 
-  const relevanceScore =
-    (hasSameCategory ? SCORING_RULES.sameCategory : 0) +
+  const directRelevanceScore =
     (hasSameSeries ? SCORING_RULES.sameSeries : 0) +
     calculateSharedTagScore(
       context.currentTags,
@@ -228,7 +227,11 @@ function scoreCandidate(
     calculateTitleSimilarity(context.currentTokens, post.title) *
       SCORING_RULES.titleSimilarity;
 
-  if (relevanceScore <= 0) return null;
+  if (directRelevanceScore <= 0) return null;
+
+  const relevanceScore =
+    directRelevanceScore +
+    (hasSameCategory ? SCORING_RULES.sameCategoryBonus : 0);
 
   const publishedAtTimestamp = parseTimestamp(resolvePostPublishedAt(post));
   const recencyScore = calculateRecencyScore(

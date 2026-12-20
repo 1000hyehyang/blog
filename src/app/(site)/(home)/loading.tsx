@@ -38,7 +38,6 @@ export default function Loading() {
                 ))}
               </div>
               <div className="mt-5 h-3 w-24 rounded bg-muted" />
-              <div className="mt-7 h-10 w-28 rounded-[var(--radius-sm)] bg-muted" />
             </div>
           </article>
         </div>
