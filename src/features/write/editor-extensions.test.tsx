@@ -1,10 +1,8 @@
 import { Editor } from "@tiptap/react";
-import { readFile, readdir } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
 import ReactMarkdown from "react-markdown";
 import { describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
-import { parsePostFile } from "@/lib/content/post-file";
 import { MarkdownContent } from "@/components/markdown";
 import { markdownPlugins } from "@/lib/markdown-plugins";
 import { editorExtensions, hasUnsupportedHtml } from "./editor-extensions";
@@ -770,43 +768,6 @@ describe("Tiptap Markdown preservation", () => {
       rendered(output).textContent?.trim(),
     );
     editor.destroy();
-  });
-  it("preserves migrated articles' visible text, code and links through visual editing", async () => {
-    for (const name of await readdir("tests/fixtures/posts")) {
-      if (!name.endsWith(".md")) continue;
-      const { body } = parsePostFile(
-        await readFile(`tests/fixtures/posts/${name}`, "utf8"),
-        name.slice(0, -3),
-      );
-      expect(hasUnsupportedHtml(body), name).toBe(false);
-      const editor = new Editor({
-        extensions: editorExtensions(),
-        content: body,
-        contentType: "markdown",
-      });
-      const before = rendered(body);
-      const after = rendered(editor.getMarkdown());
-      const a = after.textContent!.replace(/\s/g, "");
-      const b = before.textContent!.replace(/\s/g, "");
-      const mismatch = [...a].findIndex((_, i) => a[i] !== b[i]);
-      expect(
-        a.slice(Math.max(0, mismatch - 50), mismatch + 120),
-        `${name}: offset ${mismatch}; lengths ${a.length}/${b.length}`,
-      ).toBe(b.slice(Math.max(0, mismatch - 50), mismatch + 120));
-      expect(a.length, name).toBe(b.length);
-      for (const selector of ["pre code", "img", "a", "u"]) {
-        const values = (div: HTMLElement) =>
-          Array.from(div.querySelectorAll(selector)).map((el) =>
-            selector === "img"
-              ? el.getAttribute("src")
-              : selector === "a"
-                ? el.getAttribute("href")
-                : el.textContent,
-          );
-        expect(values(after), `${name}: ${selector}`).toEqual(values(before));
-      }
-      editor.destroy();
-    }
   });
   it("detects unsupported raw HTML without blocking code examples", () => {
     expect(

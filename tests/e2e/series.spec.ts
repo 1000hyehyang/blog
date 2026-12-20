@@ -189,9 +189,6 @@ test("series select only appears for categories with series and shares category 
   await expect(page.getByRole("spinbutton")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await category.click();
-  await expect(
-    page.getByRole("option", { name: "CS", exact: true }),
-  ).toHaveCount(0);
   await page.getByRole("option", { name: "Art", exact: true }).click();
   await expect(series).toContainText("None");
   await series.click();

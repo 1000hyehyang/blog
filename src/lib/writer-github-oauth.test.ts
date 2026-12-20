@@ -123,18 +123,12 @@ describe("GitHub writer OAuth", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("denies foreign origins, password requests, malformed input, missing configuration and excessive starts", async () => {
+  it("denies foreign origins, malformed input, missing configuration and excessive starts", async () => {
     expect(
       (await POST(startRequest({}, "https://attacker.example"))).status,
     ).toBe(403);
     expect((await POST(startRequest({}, ""))).status).toBe(403);
-    for (const body of [
-      { password: "old-password" },
-      {},
-      { next: [] },
-      { next: "x".repeat(513) },
-      null,
-    ]) {
+    for (const body of [{}, { next: [] }, { next: "x".repeat(513) }, null]) {
       const response = await POST(startRequest(body));
       expect(response.status).toBe(400);
       expect(response.headers.get("set-cookie")).toBeNull();

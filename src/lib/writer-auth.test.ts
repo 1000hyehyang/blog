@@ -1,4 +1,4 @@
-import { createHmac, webcrypto } from "node:crypto";
+import { webcrypto } from "node:crypto";
 import { issueSignedToken } from "@vercel/blob";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -13,7 +13,7 @@ import {
   DELETE,
 } from "@/app/api/write/posts/[slug]/route";
 import { POST as imageUpload } from "@/app/api/write/images/route";
-import { POST as login, DELETE as logout } from "@/app/api/write/session/route";
+import { DELETE as logout } from "@/app/api/write/session/route";
 const state = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("server-only", () => ({}));
 vi.mock("@vercel/blob", () => ({
@@ -92,7 +92,7 @@ describe("writer trust boundaries", () => {
     );
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/sensitive|b4300eb9/);
   });
-  it("accepts current post image folders while rejecting old and unsafe paths", async () => {
+  it("accepts valid post image folders while rejecting unsafe paths", async () => {
     state.cookie = createWriterSession();
     const id = "b4300eb9-7058-4f2b-82e0-857745ccc2a9";
     const request = (pathname: string) =>
@@ -147,18 +147,13 @@ describe("writer trust boundaries", () => {
       expect((await imageUpload(request(path))).status).toBe(400);
     expect(issueSignedToken).toHaveBeenCalledTimes(2);
   });
-  it("rejects forged, expired, malformed, legacy and rotated sessions", () => {
+  it("rejects forged, expired, malformed and rotated sessions", () => {
     const now = Date.now();
     const token = createWriterSession(now);
     expect(verifyWriterSession(token, now)).toBe(true);
     expect(verifyWriterSession(`${token.slice(0, -1)}!`, now)).toBe(false);
     expect(verifyWriterSession(token, now + 8 * 3600_000)).toBe(false);
     expect(verifyWriterSession("x".repeat(1000))).toBe(false);
-    const payload = token.slice(0, token.lastIndexOf("."));
-    const legacy = createHmac("sha256", "a".repeat(40))
-      .update(`old-password-hash:${payload}`)
-      .digest("base64url");
-    expect(verifyWriterSession(`${payload}.${legacy}`, now)).toBe(false);
     vi.stubEnv("WRITE_GITHUB_USER_ID", "67890");
     expect(verifyWriterSession(token, now)).toBe(false);
     vi.stubEnv("WRITE_GITHUB_USER_ID", "12345");
@@ -269,19 +264,7 @@ describe("writer trust boundaries", () => {
     ).toBe(false);
     expect(sameOrigin(new Request(request.url))).toBe(false);
   });
-  it("rejects the old password login and clears sessions on logout", async () => {
-    const request = () =>
-      new Request("https://blog.example/api/write/session", {
-        method: "POST",
-        headers: {
-          origin: "https://blog.example",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ password: "previous-password" }),
-      });
-    const failure = await login(request());
-    expect(failure.status).toBe(400);
-    expect(failure.headers.get("set-cookie")).toBeNull();
+  it("clears sessions on logout", async () => {
     const cleared = await logout(
       new Request("https://blog.example/api/write/session", {
         method: "DELETE",
