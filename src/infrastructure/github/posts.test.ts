@@ -667,6 +667,42 @@ describe("indexed reads and immediate writes", () => {
       new Set([...first.posts, ...second.posts].map((post) => post.id)).size,
     ).toBe(13);
   });
+  it("excludes configured categories from listings and feed contents while keeping search", async () => {
+    const noticePost: StoredPost = {
+      ...sample,
+      id: "notice-1",
+      slug: "notice-1",
+      title: "공지 테스트",
+      category: { slug: "notice", name: "Notice" },
+      createdAt: "2026-03-01T00:00:00Z",
+    };
+    const regularPost: StoredPost = {
+      ...sample,
+      id: "dev-1",
+      slug: "dev-1",
+      title: "일반 포스트",
+      category: { slug: "development", name: "Development" },
+      createdAt: "2026-02-01T00:00:00Z",
+    };
+    githubStore([noticePost, regularPost]);
+
+    expect(
+      (await getAllPosts({ excludeCategories: ["notice"] })).map(
+        ({ slug }) => slug,
+      ),
+    ).toEqual(["dev-1"]);
+    const paged = await getPosts({ excludeCategories: ["notice"] });
+    expect(paged.totalCount).toBe(1);
+    expect(paged.posts.map(({ slug }) => slug)).toEqual(["dev-1"]);
+    expect(
+      (await getRecentPostContents(10, { excludeCategories: ["notice"] })).map(
+        (post) => post?.slug,
+      ),
+    ).toEqual(["dev-1"]);
+    expect((await searchPosts("공지")).posts.map(({ slug }) => slug)).toEqual([
+      "notice-1",
+    ]);
+  });
   it("lists series posts newest first and supports oldest-first pagination", async () => {
     const older = { ...sample, series: "life-updates" };
     const newer = {

@@ -35,11 +35,15 @@ describe("HomeProfile", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("호버 이미지가 있으면 크로스페이드 오버레이로 렌더링하고 없으면 생략한다", () => {
+  it("호버 이미지가 있으면 지연·저우선순위로 크로스페이드 오버레이를 렌더링하고 없으면 생략한다", () => {
     const { container, rerender } = render(<HomeProfile {...defaultProps} />);
+    const mainImage = screen.getByRole("img", { name: "천혜향 프로필 사진" });
     const hoverImage = container.querySelector('img[aria-hidden="true"]');
 
+    expect(mainImage).toHaveAttribute("loading", "eager");
     expect(hoverImage).toBeInTheDocument();
+    expect(hoverImage).toHaveAttribute("loading", "lazy");
+    expect(hoverImage).toHaveAttribute("fetchpriority", "low");
     expect(hoverImage).toHaveClass(
       "opacity-0",
       "transition-opacity",
@@ -54,6 +58,16 @@ describe("HomeProfile", () => {
     render(<HomeProfile {...defaultProps} postCount={1234} />);
 
     expect(screen.getByText("포스트 1,234개")).toBeVisible();
+  });
+
+  it("enterDelayMs가 전달되면 등장 애니메이션 속성과 지연 시간을 적용한다", () => {
+    const { container } = render(
+      <HomeProfile {...defaultProps} enterDelayMs={510} />,
+    );
+    const section = container.querySelector("section");
+
+    expect(section).toHaveAttribute("data-home-enter", "");
+    expect(section).toHaveStyle({ animationDelay: "510ms" });
   });
 
   it("로딩 스켈레톤은 스크린 리더에서 숨겨지고 프로필과 동일한 컨테이너 클래스를 유지한다", () => {

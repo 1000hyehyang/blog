@@ -66,4 +66,17 @@ describe("HomeNoticeBanner", () => {
       "/N_2",
     );
   });
+
+  it("enterDelayMs가 전달되면 등장 애니메이션 속성과 지연 시간을 적용한다", () => {
+    const { container } = render(
+      <HomeNoticeBanner
+        notices={[{ id: "N_1", title: "공지" }]}
+        enterDelayMs={590}
+      />,
+    );
+    const section = container.querySelector("section");
+
+    expect(section).toHaveAttribute("data-home-enter", "");
+    expect(section).toHaveStyle({ animationDelay: "590ms" });
+  });
 });

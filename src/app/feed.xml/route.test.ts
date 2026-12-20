@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
+import { NOTICE_CATEGORY_SLUG } from "@/config/categories";
 import { siteConfig } from "@/config/site";
 import { getRecentPostContents } from "@/infrastructure/github/posts";
 import type { Post } from "@/domain/post";
@@ -104,5 +105,7 @@ it("omits whole older entries before the feed exceeds 10 MB", async () => {
   expect(xml.match(/<item>/g)).toHaveLength(2);
   expect(xml.match(/END<\/description>/g)).toHaveLength(2);
   expect(xml).not.toContain("/large-2</link>");
-  expect(getRecentPostContents).toHaveBeenCalledWith(10);
+  expect(getRecentPostContents).toHaveBeenCalledWith(10, {
+    excludeCategories: [NOTICE_CATEGORY_SLUG],
+  });
 });

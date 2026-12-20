@@ -1,6 +1,8 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
+import { getHomeSectionEnterProps } from "./home-motion";
+
 const AVATAR_SIZE_PX = 80;
 const AVATAR_IMAGE_SIZES = "(max-width: 639px) 64px, 80px";
 const PROFILE_HEADING_ID = "home-profile-title";
@@ -12,23 +14,27 @@ export type HomeProfileProps = {
   hoverAvatar?: string;
   bio: string;
   postCount: number;
+  enterDelayMs?: number;
 };
 
 type HomeProfileFrameProps = {
   children: ReactNode;
   ariaHidden?: boolean;
   ariaLabelledBy?: string;
+  enterDelayMs?: number;
 };
 
 function HomeProfileFrame({
   children,
   ariaHidden,
   ariaLabelledBy,
+  enterDelayMs,
 }: HomeProfileFrameProps) {
   return (
     <section
       aria-hidden={ariaHidden}
       aria-labelledby={ariaLabelledBy}
+      {...getHomeSectionEnterProps(enterDelayMs)}
       className="mt-8 sm:mt-10"
     >
       <div className="flex items-center gap-4 sm:gap-5">{children}</div>
@@ -48,6 +54,7 @@ function ProfileAvatar({
         alt={`${name} 프로필 사진`}
         width={AVATAR_SIZE_PX}
         height={AVATAR_SIZE_PX}
+        loading="eager"
         sizes={AVATAR_IMAGE_SIZES}
         className="size-full object-cover"
       />
@@ -58,6 +65,8 @@ function ProfileAvatar({
           aria-hidden="true"
           width={AVATAR_SIZE_PX}
           height={AVATAR_SIZE_PX}
+          loading="lazy"
+          fetchPriority="low"
           sizes={AVATAR_IMAGE_SIZES}
           className="pointer-events-none absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
         />
@@ -73,11 +82,15 @@ export function HomeProfile({
   hoverAvatar,
   bio,
   postCount,
+  enterDelayMs,
 }: HomeProfileProps) {
   const formattedPostCount = postCount.toLocaleString("ko-KR");
 
   return (
-    <HomeProfileFrame ariaLabelledBy={PROFILE_HEADING_ID}>
+    <HomeProfileFrame
+      ariaLabelledBy={PROFILE_HEADING_ID}
+      enterDelayMs={enterDelayMs}
+    >
       <ProfileAvatar name={name} avatar={avatar} hoverAvatar={hoverAvatar} />
 
       <div className="min-w-0 flex-1 space-y-1">

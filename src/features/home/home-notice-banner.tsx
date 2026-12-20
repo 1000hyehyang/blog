@@ -6,6 +6,8 @@ import { useState } from "react";
 
 import { routes } from "@/lib/routes";
 
+import { getHomeSectionEnterProps } from "./home-motion";
+
 export type NoticeItem = {
   id: string;
   title: string;
@@ -13,12 +15,16 @@ export type NoticeItem = {
 
 type HomeNoticeBannerProps = {
   notices: readonly NoticeItem[];
+  enterDelayMs?: number;
 };
 
 const navButtonClassName =
   "grid size-8 shrink-0 place-items-center rounded-full text-subtle-foreground transition-colors hover:bg-background/70 hover:text-foreground dark:hover:bg-muted";
 
-export function HomeNoticeBanner({ notices }: HomeNoticeBannerProps) {
+export function HomeNoticeBanner({
+  notices,
+  enterDelayMs,
+}: HomeNoticeBannerProps) {
   const [index, setIndex] = useState(0);
 
   if (!notices.length) return null;
@@ -32,7 +38,11 @@ export function HomeNoticeBanner({ notices }: HomeNoticeBannerProps) {
   const showNext = () => setIndex((currentIndex + 1) % notices.length);
 
   return (
-    <section aria-label="공지사항" className="mt-6 sm:mt-7">
+    <section
+      aria-label="공지사항"
+      {...getHomeSectionEnterProps(enterDelayMs)}
+      className="mt-6 sm:mt-7"
+    >
       <div className="flex min-h-12 items-center gap-2 rounded-[var(--radius-lg)] bg-muted/70 px-3 py-2.5 dark:bg-card sm:min-h-13 sm:px-4">
         {hasMultiple && (
           <button

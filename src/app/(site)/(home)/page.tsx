@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
 import { HomeHero } from "@/features/home/home-hero";
+import { getHomeSectionDelays } from "@/features/home/home-motion";
 import { HomeNoticeBanner } from "@/features/home/home-notice-banner";
 import { HomeProfile } from "@/features/home/home-profile";
 import { ArtGallery } from "@/features/post/art-gallery";
@@ -30,7 +31,9 @@ export const metadata: Metadata = {
 export default async function Home() {
   const posts = await getAllPosts();
   const notices = getNoticePosts(posts).map(({ id, title }) => ({ id, title }));
+  const publicPostCount = posts.length - notices.length;
   const featured = getFeaturedPosts(posts).map(toPostPreview);
+  const enterDelays = getHomeSectionDelays(notices.length > 0);
   const [recent, recentArt] = await Promise.all([
     withCommentCounts(getRecentPosts(posts, RECENT_POSTS_COUNT)),
     siteConfig.showHomeArtGallery
@@ -63,14 +66,19 @@ export default async function Home() {
         avatar={siteConfig.author.avatar}
         hoverAvatar={siteConfig.author.hoverAvatar}
         bio={siteConfig.author.bio}
-        postCount={posts.length}
+        postCount={publicPostCount}
+        enterDelayMs={enterDelays.profile}
       />
 
-      <HomeNoticeBanner notices={notices} />
+      <HomeNoticeBanner notices={notices} enterDelayMs={enterDelays.notice} />
 
       {featured.length > 0 && (
         <div className="section-space">
-          <FeaturedPosts posts={featured} eagerImageSource={eagerImageSource} />
+          <FeaturedPosts
+            posts={featured}
+            eagerImageSource={eagerImageSource}
+            enterDelayMs={enterDelays.featured}
+          />
         </div>
       )}
 

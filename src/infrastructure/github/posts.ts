@@ -93,14 +93,24 @@ function withCategoryName<T extends Pick<Post, "category">>(post: T): T {
   };
 }
 
+function toExcludedCategorySet(categories?: readonly string[]) {
+  return categories?.length ? new Set(categories) : null;
+}
+
 export async function getAllPosts(
-  options: { category?: string; series?: string } = {},
+  options: {
+    category?: string;
+    series?: string;
+    excludeCategories?: readonly string[];
+  } = {},
 ) {
+  const excluded = toExcludedCategorySet(options.excludeCategories);
   return (await publicCatalog())
     .filter(
       ({ post }) =>
         (!options.category || post.category.slug === options.category) &&
-        (!options.series || post.series === options.series),
+        (!options.series || post.series === options.series) &&
+        (!excluded || !excluded.has(post.category.slug)),
     )
     .map(({ post }) => post);
 }
@@ -135,8 +145,17 @@ async function readPostContent(entry: CatalogEntry) {
     ? withCategoryName(post)
     : null;
 }
-export async function getRecentPostContents(limit: number) {
-  return batches((await publicCatalog()).slice(0, limit), readPostContent);
+export async function getRecentPostContents(
+  limit: number,
+  options: { excludeCategories?: readonly string[] } = {},
+) {
+  const excluded = toExcludedCategorySet(options.excludeCategories);
+  const catalog = excluded
+    ? (await publicCatalog()).filter(
+        ({ post }) => !excluded.has(post.category.slug),
+      )
+    : await publicCatalog();
+  return batches(catalog.slice(0, limit), readPostContent);
 }
 export const POSTS_PAGE_SIZE = 12;
 
@@ -179,6 +198,7 @@ export async function getPosts(
     sort?: "latest" | "oldest";
     category?: string;
     series?: string;
+    excludeCategories?: readonly string[];
   } = {},
 ) {
   const posts = await getAllPosts(options);

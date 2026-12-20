@@ -243,8 +243,14 @@ describe("포스트 UI", () => {
       slug: "post-2",
       title: "두 번째 포스트",
     };
-    const { container } = render(<FeaturedPosts posts={[post, second]} />);
+    const { container } = render(
+      <FeaturedPosts posts={[post, second]} enterDelayMs={670} />,
+    );
     const images = container.querySelectorAll('img[alt=""]');
+    const section = container.querySelector("section");
+
+    expect(section).toHaveAttribute("data-home-enter", "");
+    expect(section).toHaveStyle({ animationDelay: "670ms" });
 
     expect(screen.getByText("Featured")).toBeVisible();
     expect(screen.getByText(post.title)).toBeInTheDocument();

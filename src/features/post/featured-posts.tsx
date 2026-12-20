@@ -10,6 +10,7 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
+import { getHomeSectionEnterProps } from "@/features/home/home-motion";
 import { PostCoverImage } from "@/features/post/post-cover-image";
 import { siteConfig } from "@/config/site";
 import type { PostPreview } from "@/domain/post";
@@ -20,9 +21,14 @@ import { cn } from "@/lib/utils";
 type FeaturedPostsProps = {
   posts: PostPreview[];
   eagerImageSource?: string;
+  enterDelayMs?: number;
 };
 
-export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
+export function FeaturedPosts({
+  posts,
+  eagerImageSource,
+  enterDelayMs,
+}: FeaturedPostsProps) {
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
 
@@ -47,7 +53,10 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
     "absolute top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-card/90 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm transition hover:bg-muted";
 
   return (
-    <section aria-labelledby="featured-title">
+    <section
+      aria-labelledby="featured-title"
+      {...getHomeSectionEnterProps(enterDelayMs)}
+    >
       <div className="mb-5 flex items-center justify-between gap-4">
         <h2 id="featured-title" className="section-label">
           Featured

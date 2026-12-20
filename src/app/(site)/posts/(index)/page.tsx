@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Pagination } from "@/components/ui/pagination";
+import { NOTICE_CATEGORY_SLUG } from "@/config/categories";
 import { siteConfig } from "@/config/site";
 import { EmptyState } from "@/features/post/empty-state";
 import { PostGrid } from "@/features/post/post-grid";
@@ -15,6 +16,8 @@ import {
 import { routes } from "@/lib/routes";
 import { missingPageMetadata } from "@/lib/seo";
 
+const EXCLUDED_CATEGORIES = [NOTICE_CATEGORY_SLUG] as const;
+
 type PostsPageProps = {
   searchParams: Promise<{ page?: string; sort?: string }>;
 };
@@ -26,7 +29,9 @@ export async function generateMetadata({
   const { page, valid } = parsePageParam(query.page);
   if (!valid) return missingPageMetadata;
   if (page > 1) {
-    const posts = await getAllPosts();
+    const posts = await getAllPosts({
+      excludeCategories: EXCLUDED_CATEGORIES,
+    });
     const totalPages = Math.max(1, Math.ceil(posts.length / POSTS_PAGE_SIZE));
     if (page > totalPages) return missingPageMetadata;
   }
@@ -65,7 +70,12 @@ export default async function PostsPage({ searchParams }: PostsPageProps) {
   const sort = query.sort === "oldest" ? "oldest" : "latest";
   const { page, valid } = parsePageParam(query.page);
   if (!valid) notFound();
-  const result = await getPosts({ first: POSTS_PAGE_SIZE, page, sort });
+  const result = await getPosts({
+    first: POSTS_PAGE_SIZE,
+    page,
+    sort,
+    excludeCategories: EXCLUDED_CATEGORIES,
+  });
   const posts = result.posts;
   if (page > 1 && !posts.length) notFound();
 

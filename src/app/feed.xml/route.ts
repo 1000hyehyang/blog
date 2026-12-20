@@ -1,3 +1,4 @@
+import { NOTICE_CATEGORY_SLUG } from "@/config/categories";
 import { siteConfig } from "@/config/site";
 import { getRecentPostContents } from "@/infrastructure/github/posts";
 import { resolvePostModifiedAt, resolvePostPublishedAt } from "@/lib/content";
@@ -22,7 +23,9 @@ function escapeXml(value: string) {
 }
 
 export async function GET() {
-  const posts = await getRecentPostContents(10);
+  const posts = await getRecentPostContents(10, {
+    excludeCategories: [NOTICE_CATEGORY_SLUG],
+  });
   const items: string[] = [];
   let bytes = 0;
   let latestModified: string | undefined;
