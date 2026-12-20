@@ -91,7 +91,7 @@ test("category tabs show series collections and open their posts", async ({
 test("categories do not include invented series and unknown series return 404", async ({
   page,
 }) => {
-  await page.goto("/category/development");
+  await page.goto("/category/study");
   await page.getByRole("tab", { name: "시리즈", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "아직 시리즈가 없어요" }),
@@ -128,6 +128,9 @@ test("series select only appears for categories with series and shares category 
     exact: true,
   });
   const series = page.getByRole("combobox", { name: "시리즈", exact: true });
+  await expect(series).toContainText("None");
+  await category.click();
+  await page.getByRole("option", { name: "Study", exact: true }).click();
   await expect(series).toHaveCount(0);
   await category.click();
   await page.getByRole("option", { name: "Essay", exact: true }).click();

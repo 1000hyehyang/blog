@@ -15,7 +15,7 @@ export const categories: readonly BlogCategory[] = [
     label: "Development",
     category: "development",
     tagline: "개발은 나의 동반자",
-    series: [],
+    series: [{ slug: "etc", label: "기타" }],
   },
   {
     label: "Study",
