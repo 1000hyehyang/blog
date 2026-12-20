@@ -10,7 +10,8 @@ import {
 const defaultProps: HomeProfileProps = {
   name: "천혜향",
   handle: "1000hyehyang",
-  avatar: "/blog-profile.jpg",
+  avatar: "/blog-profile.png",
+  hoverAvatar: "/blog-profile-hover.png",
   bio: "WELCOME! (o゜▽゜)o☆",
   postCount: 120,
 };
@@ -32,6 +33,21 @@ describe("HomeProfile", () => {
     expect(screen.getByText("WELCOME! (o゜▽゜)o☆")).toBeVisible();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("호버 이미지가 있으면 크로스페이드 오버레이로 렌더링하고 없으면 생략한다", () => {
+    const { container, rerender } = render(<HomeProfile {...defaultProps} />);
+    const hoverImage = container.querySelector('img[aria-hidden="true"]');
+
+    expect(hoverImage).toBeInTheDocument();
+    expect(hoverImage).toHaveClass(
+      "opacity-0",
+      "transition-opacity",
+      "group-hover:opacity-100",
+    );
+
+    rerender(<HomeProfile {...defaultProps} hoverAvatar={undefined} />);
+    expect(container.querySelector('img[aria-hidden="true"]')).toBeNull();
   });
 
   it("포스트 수에 천 단위 구분 기호를 적용한다", () => {

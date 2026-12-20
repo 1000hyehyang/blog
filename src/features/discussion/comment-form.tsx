@@ -153,7 +153,7 @@ export function CommentForm(props: FormProps) {
               <>
                 <span className={styles.adminProfile}>
                   <Image
-                    src="/blog-profile.jpg"
+                    src={siteConfig.author.avatar}
                     alt=""
                     width={52}
                     height={52}

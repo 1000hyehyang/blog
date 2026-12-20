@@ -7,6 +7,7 @@ import {
   AlertIcon,
   AlertTitle,
 } from "@/components/ui/alert";
+import { siteConfig } from "@/config/site";
 import type { Comment, CommentAccess } from "@/domain/discussion";
 import { Face } from "./avatar";
 import { CommentForm, type Controls, type EditDraft } from "./comment-form";
@@ -109,7 +110,7 @@ export function CommentItem({
       <div className={styles.portrait}>
         {comment.admin ? (
           <Image
-            src="/blog-profile.jpg"
+            src={siteConfig.author.avatar}
             alt=""
             width={44}
             height={44}

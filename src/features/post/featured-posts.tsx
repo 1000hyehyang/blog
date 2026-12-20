@@ -143,7 +143,7 @@ export function FeaturedPosts({ posts, eagerImageSource }: FeaturedPostsProps) {
                     </p>
                     <div className="mt-5 flex items-center gap-3 text-[10px] text-subtle-foreground">
                       <Image
-                        src="/blog-profile.jpg"
+                        src={siteConfig.author.avatar}
                         alt="블로그 프로필"
                         width={20}
                         height={20}

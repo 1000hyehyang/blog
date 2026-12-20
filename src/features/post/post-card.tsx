@@ -73,7 +73,7 @@ export function PostCard({
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-2">
                 <Image
-                  src="/blog-profile.jpg"
+                  src={siteConfig.author.avatar}
                   alt="블로그 프로필"
                   width={20}
                   height={20}

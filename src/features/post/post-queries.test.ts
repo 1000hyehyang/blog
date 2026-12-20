@@ -4,6 +4,7 @@ import type { Post } from "@/domain/post";
 
 import {
   getFeaturedPosts,
+  getNoticePosts,
   getRecentArtPosts,
   getRecentPosts,
   getRelatedPosts,
@@ -124,18 +125,33 @@ describe("featured 포스트 선택", () => {
 describe("홈 최근 포스트 선택", () => {
   const development = { name: "Development", slug: "development" };
   const art = { name: "Art", slug: "art" };
+  const notice = { name: "Notice", slug: "notice" };
 
-  it("Art를 제외한 뒤 요청한 개수만큼 최근 포스트를 채운다", () => {
+  it("Art와 Notice를 제외한 뒤 요청한 개수만큼 최근 포스트를 채운다", () => {
     const posts = [
       basePost({ number: 1, category: art }),
-      basePost({ number: 2, category: development }),
-      basePost({ number: 3, category: art }),
-      basePost({ number: 4, category: development }),
+      basePost({ number: 2, category: notice }),
+      basePost({ number: 3, category: development }),
+      basePost({ number: 4, category: art }),
+      basePost({ number: 5, category: development }),
     ];
 
     expect(getRecentPosts(posts, 2).map((post) => post.slug)).toEqual([
-      "post-2",
-      "post-4",
+      "post-3",
+      "post-5",
+    ]);
+  });
+
+  it("Notice 카테고리 포스트만 순서대로 선택한다", () => {
+    const posts = [
+      basePost({ number: 1, category: notice }),
+      basePost({ number: 2, category: development }),
+      basePost({ number: 3, category: notice }),
+    ];
+
+    expect(getNoticePosts(posts).map((post) => post.slug)).toEqual([
+      "post-1",
+      "post-3",
     ]);
   });
 

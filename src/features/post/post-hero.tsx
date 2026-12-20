@@ -75,7 +75,7 @@ export function PostHero({ post }: { post: PostSummary }) {
       <h1 className={titleClassName}>{post.title}</h1>
       <div className="mt-4 flex items-center gap-3 text-xs">
         <Image
-          src="/blog-profile.jpg"
+          src={siteConfig.author.avatar}
           alt="블로그 프로필"
           width={28}
           height={28}

@@ -10,10 +10,12 @@ import { createPortal } from "react-dom";
 import { HeaderSearch } from "@/features/search/header-search";
 import { MusicToggle } from "@/components/layout/music-toggle";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { siteConfig } from "@/config/site";
+import { getHeaderNavigation, siteConfig } from "@/config/site";
 import { useHydrated } from "@/lib/react/use-hydrated";
 import { usePrefersReducedMotion } from "@/lib/react/use-prefers-reduced-motion";
 import { routes } from "@/lib/routes";
+
+const headerNavigation = getHeaderNavigation();
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -95,7 +97,7 @@ export function SiteHeader() {
           aria-label="주요 메뉴"
           className="hidden flex-1 justify-center gap-7 md:flex"
         >
-          {siteConfig.navigation.map((item) => {
+          {headerNavigation.map((item) => {
             const href = routes.category(item.category);
             return (
               <Link
@@ -172,7 +174,7 @@ export function SiteHeader() {
                   </div>
                   <HeaderSearch variant="mobile" />
                   <ul className="mt-6 space-y-1">
-                    {siteConfig.navigation.map((item) => {
+                    {headerNavigation.map((item) => {
                       const href = routes.category(item.category);
                       return (
                         <li key={item.category}>

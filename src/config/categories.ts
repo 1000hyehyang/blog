@@ -8,7 +8,10 @@ export type BlogCategory = {
   label: string;
   tagline: string;
   series: readonly BlogSeries[];
+  showInNavigation?: boolean;
 };
+
+export const NOTICE_CATEGORY_SLUG = "notice";
 
 export const categories: readonly BlogCategory[] = [
   {
@@ -40,5 +43,12 @@ export const categories: readonly BlogCategory[] = [
     category: "essay",
     tagline: "가볍게 끄적끄적",
     series: [{ slug: "life-updates", label: "여씨 근황" }],
+  },
+  {
+    label: "Notice",
+    category: NOTICE_CATEGORY_SLUG,
+    tagline: "블로그 소식과 안내",
+    series: [],
+    showInNavigation: false,
   },
 ];

@@ -1,5 +1,9 @@
 import type { PostSummary, PostPreview } from "@/domain/post";
-import type { BlogCategory, BlogSeries } from "@/config/categories";
+import {
+  NOTICE_CATEGORY_SLUG,
+  type BlogCategory,
+  type BlogSeries,
+} from "@/config/categories";
 import { resolvePostModifiedAt } from "@/lib/content";
 import { compareFeaturedPosts } from "@/domain/pinned-posts";
 
@@ -64,13 +68,20 @@ export function toPostPreview(post: PostSummary): PostPreview {
   };
 }
 
+const HOME_EXCLUDED_CATEGORIES = new Set(["art", NOTICE_CATEGORY_SLUG]);
+
+export function getNoticePosts(posts: PostSummary[]) {
+  return posts.filter((post) => post.category.slug === NOTICE_CATEGORY_SLUG);
+}
+
 export function getRecentPosts(
   posts: PostSummary[],
   limit: number,
-  excludedCategory = "art",
+  excludedCategories: Iterable<string> = HOME_EXCLUDED_CATEGORIES,
 ) {
+  const excluded = new Set(excludedCategories);
   return posts
-    .filter((post) => post.category.slug !== excludedCategory)
+    .filter((post) => !excluded.has(post.category.slug))
     .slice(0, limit);
 }
 

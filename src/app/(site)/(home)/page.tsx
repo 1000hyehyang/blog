@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
 import { HomeHero } from "@/features/home/home-hero";
+import { HomeNoticeBanner } from "@/features/home/home-notice-banner";
 import { HomeProfile } from "@/features/home/home-profile";
 import { ArtGallery } from "@/features/post/art-gallery";
 import { FeaturedPosts } from "@/features/post/featured-posts";
@@ -10,6 +11,7 @@ import { EmptyState } from "@/features/post/empty-state";
 import { PostGrid } from "@/features/post/post-grid";
 import {
   getFeaturedPosts,
+  getNoticePosts,
   getRecentArtPosts,
   getRecentPosts,
   toPostPreview,
@@ -27,6 +29,7 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   const posts = await getAllPosts();
+  const notices = getNoticePosts(posts).map(({ id, title }) => ({ id, title }));
   const featured = getFeaturedPosts(posts).map(toPostPreview);
   const [recent, recentArt] = await Promise.all([
     withCommentCounts(getRecentPosts(posts, RECENT_POSTS_COUNT)),
@@ -58,9 +61,12 @@ export default async function Home() {
         name={siteConfig.author.nickname}
         handle={siteConfig.author.name}
         avatar={siteConfig.author.avatar}
+        hoverAvatar={siteConfig.author.hoverAvatar}
         bio={siteConfig.author.bio}
         postCount={posts.length}
       />
+
+      <HomeNoticeBanner notices={notices} />
 
       {featured.length > 0 && (
         <div className="section-space">

@@ -13,7 +13,8 @@ export const siteConfig = {
   author: {
     name: "1000hyehyang",
     nickname: "천혜향",
-    avatar: "/blog-profile.jpg",
+    avatar: "/blog-profile.png",
+    hoverAvatar: "/blog-profile-hover.png",
     bio: "WELCOME! (o゜▽゜)o☆",
   },
   showHomeArtGallery: false,
@@ -28,4 +29,10 @@ export const siteConfig = {
 
 export function getCategoryNavigation(category: string) {
   return siteConfig.navigation.find((item) => item.category === category);
+}
+
+export function getHeaderNavigation() {
+  return siteConfig.navigation.filter(
+    (item) => item.showInNavigation !== false,
+  );
 }
