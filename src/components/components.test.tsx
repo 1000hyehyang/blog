@@ -197,7 +197,10 @@ describe("포스트 UI", () => {
 
   it("모든 상세 제목 위에 카테고리를 표시하고 Art 배경 이미지만 생략한다", () => {
     const { container, rerender } = render(<PostHero post={post} />);
-    expect(container.querySelector('header img[alt=""]')).toBeInTheDocument();
+    const heroCover = container.querySelector('header img[alt=""]');
+    expect(heroCover).toBeInTheDocument();
+    expect(heroCover).toHaveAttribute("loading", "eager");
+    expect(heroCover).toHaveAttribute("fetchpriority", "high");
     expect(
       screen.getByRole("heading", { name: post.title }).previousElementSibling,
     ).toHaveTextContent("Development");

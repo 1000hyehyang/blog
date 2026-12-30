@@ -64,6 +64,7 @@ export function PostHero({ post }: { post: PostSummary }) {
             image={post.coverImage}
             alt=""
             fill
+            preload
             loading="eager"
             fetchPriority="high"
             sizes="(max-width: 1024px) 100vw, 760px"

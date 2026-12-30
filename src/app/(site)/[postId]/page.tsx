@@ -92,9 +92,7 @@ export default async function PostPage({ params }: PostPageProps) {
       <PostDetailReveal>
         <div className="mx-auto grid max-w-[var(--container-width)] lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-20">
           <div className="min-w-0">
-            <div data-reveal="mount">
-              <PostHero post={post} />
-            </div>
+            <PostHero post={post} />
 
             <div data-reveal="scroll" className="mt-10">
               {post.body ? (

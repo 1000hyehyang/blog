@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cacheLife } from "next/cache";
 
 import type { Post } from "@/domain/post";
 import { getPostSummary } from "@/infrastructure/github/posts";
@@ -210,5 +211,61 @@ describe("self-hosted link preview", () => {
     await expect(
       fetchLinkPreviewImage("https://external.example/vector.svg"),
     ).rejects.toThrow("Link preview returned an unsupported image type");
+  });
+
+  it("caches failed metadata lookups with a shorter lifetime and shares one timeout across redirects", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    remote.lookup
+      .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }])
+      .mockResolvedValueOnce([{ address: "1.1.1.1", family: 4 }]);
+    remote.fetch
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://redirect.example/post" },
+        }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 403 }));
+
+    const { getLinkPreview } = await import("./link-preview");
+    await expect(
+      getLinkPreview("https://external.example/blocked"),
+    ).resolves.toMatchObject({ title: "external.example" });
+
+    expect(timeoutSpy).toHaveBeenCalledExactlyOnceWith(2_500);
+    expect(remote.fetch.mock.calls[0]?.[1]?.signal).toBe(
+      remote.fetch.mock.calls[1]?.[1]?.signal,
+    );
+    expect(cacheLife).toHaveBeenNthCalledWith(1, {
+      stale: 30,
+      revalidate: 24 * 60 * 60,
+      expire: 24 * 60 * 60 * 7,
+    });
+    expect(cacheLife).toHaveBeenNthCalledWith(2, {
+      stale: 30,
+      revalidate: 10 * 60,
+      expire: 60 * 60,
+    });
+  });
+
+  it("keeps the full cache lifetime when metadata lookup succeeds", async () => {
+    remote.lookup.mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
+    remote.fetch.mockResolvedValue(
+      new Response("<title>Loaded</title>", {
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const { getLinkPreview } = await import("./link-preview");
+    await expect(
+      getLinkPreview("https://external.example/ok"),
+    ).resolves.toMatchObject({ title: "Loaded" });
+
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith({
+      stale: 30,
+      revalidate: 24 * 60 * 60,
+      expire: 24 * 60 * 60 * 7,
+    });
   });
 });

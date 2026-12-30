@@ -21,7 +21,10 @@ import { readLimitedResponseText } from "@/lib/limited-response";
 import { previewImageSource } from "@/lib/link-preview-signature";
 
 const CACHE_SECONDS = 24 * 60 * 60;
-const FETCH_TIMEOUT_MS = 5_000;
+const FAILURE_CACHE_REVALIDATE_SECONDS = 10 * 60;
+const FAILURE_CACHE_EXPIRE_SECONDS = 60 * 60;
+const METADATA_FETCH_TIMEOUT_MS = 2_500;
+const IMAGE_FETCH_TIMEOUT_MS = 5_000;
 const MAX_HTML_BYTES = 512 * 1_024;
 const MAX_IMAGE_BYTES = 5 * 1_024 * 1_024;
 const MAX_REDIRECTS = 3;
@@ -60,12 +63,14 @@ async function resolvePublicDestinations(url: URL) {
 async function fetchPublicResponse(
   initialUrl: URL,
   accept: string,
+  timeoutMs: number,
 ): Promise<{
   response: Response;
   finalUrl: URL;
   close: () => Promise<void>;
 }> {
   let currentUrl = initialUrl;
+  const signal = AbortSignal.timeout(timeoutMs);
 
   for (
     let redirectCount = 0;
@@ -90,7 +95,7 @@ async function fetchPublicResponse(
           "user-agent": "ych-blog-link-preview/1.0",
         },
         redirect: "manual",
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal,
         dispatcher,
       })) as unknown as Response;
     } catch (error) {
@@ -133,6 +138,7 @@ async function fetchPublicHtml(
   const { response, finalUrl, close } = await fetchPublicResponse(
     initialUrl,
     "text/html,application/xhtml+xml",
+    METADATA_FETCH_TIMEOUT_MS,
   );
 
   try {
@@ -201,11 +207,11 @@ async function loadRemoteMetadata(url: string): Promise<LinkPreviewMetadata> {
     revalidate: CACHE_SECONDS,
     expire: CACHE_SECONDS * 7,
   });
-  if (new URL(url).origin === new URL(siteConfig.url).origin) cacheTag("posts");
   const initialUrl = parseExternalHttpUrl(url);
   if (!initialUrl) return {};
 
   if (initialUrl.origin === new URL(siteConfig.url).origin) {
+    cacheTag("posts");
     const match = initialUrl.pathname.match(/^\/([^/]+)\/?$/);
     const post = match
       ? await getPostSummary(decodeURIComponent(match[1]))
@@ -222,8 +228,18 @@ async function loadRemoteMetadata(url: string): Promise<LinkPreviewMetadata> {
     }
   }
 
-  const { html, finalUrl } = await fetchPublicHtml(initialUrl);
-  return parseLinkPreviewHtml(html, finalUrl);
+  try {
+    const { html, finalUrl } = await fetchPublicHtml(initialUrl);
+    return parseLinkPreviewHtml(html, finalUrl);
+  } catch {
+    cacheLife({
+      stale: 30,
+      revalidate: FAILURE_CACHE_REVALIDATE_SECONDS,
+      expire: FAILURE_CACHE_EXPIRE_SECONDS,
+    });
+    console.warn("[link-preview] Failed to load metadata.");
+    return {};
+  }
 }
 
 export async function getLinkPreview(
@@ -262,6 +278,7 @@ export async function fetchLinkPreviewImage(
   const { response, close } = await fetchPublicResponse(
     url,
     IMAGE_ACCEPT_HEADER,
+    IMAGE_FETCH_TIMEOUT_MS,
   );
 
   try {
