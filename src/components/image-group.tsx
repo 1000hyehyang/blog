@@ -1,10 +1,40 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { GroupImage, ImageGroupLayout } from "@/lib/image-group";
+import {
+  areSlideMetricsEqual,
+  buildCollageRows,
+  computeSlideHeight,
+  computeSlideScrollMetrics,
+  createInitialSlideMetrics,
+  findSlideScrollTarget,
+  resolveImageAspectRatio,
+  type SlideScrollMetrics,
+} from "@/lib/image-group-layout";
+import { usePrefersReducedMotion } from "@/lib/react/use-prefers-reduced-motion";
 import { ImagePhotoActions, photoActionClassName } from "./image-photo-actions";
 import styles from "./image-group.module.css";
+
+function readItemOffsets(viewport: HTMLElement): number[] {
+  const items = viewport.querySelectorAll<HTMLElement>("[data-slide-item]");
+  return Array.from(items, (item) => item.offsetLeft - viewport.offsetLeft);
+}
+
+function readViewportGap(viewport: HTMLElement | null): number {
+  if (!viewport) return 0;
+  const computed = getComputedStyle(viewport);
+  const gap = parseFloat(computed.columnGap || computed.gap);
+  return Number.isFinite(gap) ? gap : 0;
+}
 
 export function ImageGroupDisplay({
   images,
@@ -28,47 +58,134 @@ export function ImageGroupDisplay({
   className?: string;
 }) {
   const groupRef = useRef<HTMLSpanElement>(null);
-  const viewport = useRef<HTMLSpanElement>(null);
-  const [index, setIndex] = useState(0);
+  const viewportRef = useRef<HTMLSpanElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [ratios, setRatios] = useState<Record<string, number>>({});
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    if (!groupRef.current) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setWidth(entry.contentRect.width),
+  const [containerSize, setContainerSize] = useState({ width: 0, gap: 0 });
+  const [scrollMetrics, setScrollMetrics] = useState<SlideScrollMetrics>(() =>
+    createInitialSlideMetrics(images.length),
+  );
+
+  const imageRatio = useCallback(
+    (image: GroupImage | undefined) => resolveImageAspectRatio(image, ratios),
+    [ratios],
+  );
+
+  const syncScrollMetrics = useCallback(() => {
+    if (layout !== "slide") return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const next = computeSlideScrollMetrics({
+      scrollLeft: viewport.scrollLeft,
+      scrollWidth: viewport.scrollWidth,
+      clientWidth: viewport.clientWidth,
+      itemOffsets: readItemOffsets(viewport),
+    });
+    setScrollMetrics((current) =>
+      areSlideMetricsEqual(current, next) ? current : next,
     );
-    observer.observe(groupRef.current);
+  }, [layout]);
+
+  const recordLoadedRatio = useCallback(
+    (src: string, naturalWidth: number, naturalHeight: number) => {
+      if (!naturalWidth || !naturalHeight) return;
+      const ratio = naturalWidth / naturalHeight;
+      setRatios((current) =>
+        current[src] === ratio ? current : { ...current, [src]: ratio },
+      );
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    const updateSize = () => {
+      const nextWidth = group.getBoundingClientRect().width;
+      const nextGap = readViewportGap(viewportRef.current);
+      setContainerSize((current) =>
+        current.width === nextWidth && current.gap === nextGap
+          ? current
+          : { width: nextWidth, gap: nextGap },
+      );
+      syncScrollMetrics();
+    };
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(group);
+    if (viewportRef.current) observer.observe(viewportRef.current);
     return () => observer.disconnect();
-  }, []);
-  const imageRatio = (image: GroupImage) =>
-    image.dimensions
-      ? image.dimensions.width / image.dimensions.height
-      : (ratios[image.src] ?? 1);
-  const firstRatio = imageRatio(images[0]);
-  const secondRatio = imageRatio(images[1]);
-  const slideHeight = width
-    ? Math.max(
-        150,
-        Math.min(
-          496,
-          width / (firstRatio + secondRatio + (images.length > 2 ? 0.18 : 0)),
-        ),
-      )
-    : undefined;
-  const go = (next: number) => {
-    if (next < 0 || next >= images.length) return;
-    const item =
-      viewport.current?.querySelectorAll<HTMLElement>("[data-slide-item]")[
-        next
-      ];
-    if (item && viewport.current)
-      viewport.current.scrollTo({
-        left: item.offsetLeft - viewport.current.offsetLeft,
-        behavior: "smooth",
-      });
-    setIndex(next);
-    onImageClick?.(next);
+  }, [layout, syncScrollMetrics]);
+
+  // Recover intrinsic ratios for images already cached before React hydration.
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    const elements = group.querySelectorAll<HTMLImageElement>("img");
+    elements.forEach((element) => {
+      const src = element.getAttribute("src");
+      if (
+        src &&
+        element.complete &&
+        element.naturalWidth &&
+        element.naturalHeight
+      ) {
+        recordLoadedRatio(src, element.naturalWidth, element.naturalHeight);
+      }
+    });
+  }, [images, recordLoadedRatio]);
+
+  const slideHeight = useMemo(() => {
+    if (layout !== "slide") return undefined;
+    return computeSlideHeight({
+      containerWidth: containerSize.width,
+      gap: containerSize.gap,
+      firstRatio: imageRatio(images[0]),
+      secondRatio: imageRatio(images[1]),
+      imageCount: images.length,
+    });
+  }, [containerSize.gap, containerSize.width, imageRatio, images, layout]);
+
+  useEffect(() => {
+    if (layout !== "slide") return;
+    syncScrollMetrics();
+  }, [images, layout, ratios, slideHeight, syncScrollMetrics]);
+
+  const navigate = (direction: -1 | 1) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const itemOffsets = readItemOffsets(viewport);
+    const target = findSlideScrollTarget({
+      direction,
+      scrollLeft: viewport.scrollLeft,
+      scrollWidth: viewport.scrollWidth,
+      clientWidth: viewport.clientWidth,
+      itemOffsets,
+    });
+    if (!target) return;
+
+    viewport.scrollTo({
+      left: target.left,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+
+    const next = computeSlideScrollMetrics({
+      scrollLeft: target.left,
+      scrollWidth: viewport.scrollWidth,
+      clientWidth: viewport.clientWidth,
+      itemOffsets,
+    });
+    setScrollMetrics((current) =>
+      areSlideMetricsEqual(current, next) ? current : next,
+    );
+    onImageClick?.(target.itemIndex);
   };
+
+  const collageRows = useMemo(
+    () => (layout === "collage" ? buildCollageRows(images.length) : []),
+    [images.length, layout],
+  );
+
   const renderItem = (imageIndex: number) => {
     const image = images[imageIndex];
     const activeCover = coverSrc === image.src;
@@ -82,14 +199,8 @@ export function ImageGroupDisplay({
         draggable={false}
         onLoad={(event) => {
           const { naturalWidth, naturalHeight } = event.currentTarget;
-          if (naturalWidth && naturalHeight) {
-            const ratio = naturalWidth / naturalHeight;
-            setRatios((current) =>
-              current[image.src] === ratio
-                ? current
-                : { ...current, [image.src]: ratio },
-            );
-          }
+          recordLoadedRatio(image.src, naturalWidth, naturalHeight);
+          syncScrollMetrics();
         }}
       />
     );
@@ -127,18 +238,11 @@ export function ImageGroupDisplay({
       </span>
     );
   };
-  const rows: number[][] = [];
-  if (layout === "collage")
-    for (let start = 0; start < images.length;) {
-      const count =
-        images.length - start === 3 ? 3 : Math.min(2, images.length - start);
-      rows.push(Array.from({ length: count }, (_, offset) => start + offset));
-      start += count;
-    }
 
   return (
     <span
       ref={groupRef}
+      data-slot="image-group"
       className={`${styles.group} ${className}`}
       data-layout={layout}
       data-image-caption={caption || undefined}
@@ -149,33 +253,12 @@ export function ImageGroupDisplay({
       }
     >
       <span
-        ref={viewport}
+        ref={viewportRef}
         className={styles.images}
-        onScroll={
-          layout === "slide"
-            ? (event) => {
-                const items =
-                  event.currentTarget.querySelectorAll<HTMLElement>(
-                    "[data-slide-item]",
-                  );
-                const left =
-                  event.currentTarget.scrollLeft +
-                  event.currentTarget.offsetLeft;
-                let closest = 0;
-                items.forEach((item, itemIndex) => {
-                  if (
-                    Math.abs(item.offsetLeft - left) <
-                    Math.abs(items[closest].offsetLeft - left)
-                  )
-                    closest = itemIndex;
-                });
-                setIndex(closest);
-              }
-            : undefined
-        }
+        onScroll={layout === "slide" ? syncScrollMetrics : undefined}
       >
         {layout === "collage"
-          ? rows.map((row) => (
+          ? collageRows.map((row) => (
               <span className={styles.row} key={row[0]}>
                 {row.map(renderItem)}
               </span>
@@ -188,27 +271,27 @@ export function ImageGroupDisplay({
             <button
               type="button"
               aria-label="이전 사진"
-              disabled={index === 0}
-              onClick={() => go(index - 1)}
+              disabled={!scrollMetrics.canScrollPrev}
+              onClick={() => navigate(-1)}
             >
               <ChevronLeft size={22} aria-hidden="true" />
             </button>
             <button
               type="button"
               aria-label="다음 사진"
-              disabled={index === images.length - 1}
-              onClick={() => go(index + 1)}
+              disabled={!scrollMetrics.canScrollNext}
+              onClick={() => navigate(1)}
             >
               <ChevronRight size={22} aria-hidden="true" />
             </button>
           </span>
-          <span className={styles.progress} aria-hidden="true">
-            <span
-              style={{ width: `${((index + 1) / images.length) * 100}%` }}
-            />
-          </span>
+          {scrollMetrics.scrollable && (
+            <span className={styles.progress} aria-hidden="true">
+              <span style={{ width: `${scrollMetrics.progress}%` }} />
+            </span>
+          )}
           <span className={styles.srOnly} aria-live="polite">
-            {index + 1} / {images.length}
+            {scrollMetrics.activeIndex + 1} / {images.length}
           </span>
         </>
       )}

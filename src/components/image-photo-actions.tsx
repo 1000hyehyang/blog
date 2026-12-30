@@ -20,6 +20,7 @@ export function ImagePhotoActions({
     <>
       <button
         type="button"
+        data-slot="image-photo-action"
         className={styles.cover}
         data-active={active || undefined}
         aria-label={coverLabel}
@@ -34,6 +35,7 @@ export function ImagePhotoActions({
       </button>
       <button
         type="button"
+        data-slot="image-photo-action"
         className={styles.remove}
         aria-label={removeLabel}
         onMouseDown={(event) => event.preventDefault()}

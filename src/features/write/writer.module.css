@@ -34,7 +34,10 @@
     :where(
       .pagination button,
       [data-slot="alert-close"],
-      [data-slot="content-error-retry"]
+      [data-slot="content-error-retry"],
+      [data-slot="image-group"] button,
+      [data-slot="image-photo-action"],
+      .imageResize
     )
   ),
 .primary,
@@ -52,7 +55,17 @@
   font-size: 0.875rem;
   white-space: nowrap;
 }
-.writer button[aria-pressed="true"] {
+.writer
+  button:not(
+    :where(
+      .pagination button,
+      [data-slot="alert-close"],
+      [data-slot="content-error-retry"],
+      [data-slot="image-group"] button,
+      [data-slot="image-photo-action"],
+      .imageResize
+    )
+  )[aria-pressed="true"] {
   background: var(--muted);
 }
 .writer
@@ -60,7 +73,10 @@
     :where(
       .pagination button,
       [data-slot="alert-close"],
-      [data-slot="content-error-retry"]
+      [data-slot="content-error-retry"],
+      [data-slot="image-group"] button,
+      [data-slot="image-photo-action"],
+      .imageResize
     )
   ):disabled {
   opacity: 0.4;
@@ -1126,7 +1142,10 @@
     :where(
       .pagination button,
       [data-slot="alert-close"],
-      [data-slot="content-error-retry"]
+      [data-slot="content-error-retry"],
+      [data-slot="image-group"] button,
+      [data-slot="image-photo-action"],
+      .imageResize
     )
   ),
 .writer .primary,
@@ -1144,7 +1163,10 @@
     :where(
       .pagination button,
       [data-slot="alert-close"],
-      [data-slot="content-error-retry"]
+      [data-slot="content-error-retry"],
+      [data-slot="image-group"] button,
+      [data-slot="image-photo-action"],
+      .imageResize
     )
   ):not(:disabled):active {
   transform: scale(0.97);
@@ -1342,7 +1364,10 @@
       :where(
         .pagination button,
         [data-slot="alert-close"],
-        [data-slot="content-error-retry"]
+        [data-slot="content-error-retry"],
+        [data-slot="image-group"] button,
+        [data-slot="image-photo-action"],
+        .imageResize
       )
     ):not(:disabled):hover {
     background: var(--muted);
@@ -1374,7 +1399,10 @@
       :where(
         .pagination button,
         [data-slot="alert-close"],
-        [data-slot="content-error-retry"]
+        [data-slot="content-error-retry"],
+        [data-slot="image-group"] button,
+        [data-slot="image-photo-action"],
+        .imageResize
       )
     ),
   .writer .primary,
@@ -1387,7 +1415,10 @@
       :where(
         .pagination button,
         [data-slot="alert-close"],
-        [data-slot="content-error-retry"]
+        [data-slot="content-error-retry"],
+        [data-slot="image-group"] button,
+        [data-slot="image-photo-action"],
+        .imageResize
       )
     ):not(:disabled):active,
   .checkbox:active .checkboxBox {

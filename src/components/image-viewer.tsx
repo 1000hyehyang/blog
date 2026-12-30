@@ -262,6 +262,7 @@ function ViewerFrame({
   onClose: () => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const gesture = useRef<{
     x: number;
     y: number;
@@ -274,6 +275,13 @@ function ViewerFrame({
   );
   const reduceMotion = useReducedMotion();
   const dragged = useRef(false);
+
+  useLayoutEffect(() => {
+    const element = imageRef.current;
+    if (element?.complete && element.naturalWidth > 0) {
+      setStatus("loaded");
+    }
+  }, [image.src]);
 
   useLayoutEffect(() => {
     const element = viewport.current!;
@@ -331,7 +339,9 @@ function ViewerFrame({
         }}
         onClick={(event) => {
           if (zoomed || dragged.current || status !== "loaded") return;
-          const element = event.currentTarget.querySelector("img")!;
+          const element = imageRef.current;
+          if (!element || !element.naturalWidth || !element.naturalHeight)
+            return;
           const bounds = event.currentTarget.getBoundingClientRect();
           const ratio = element.naturalWidth / element.naturalHeight;
           const width = Math.min(bounds.width, bounds.height * ratio);
@@ -353,6 +363,7 @@ function ViewerFrame({
           transition={{ duration: reduceMotion ? 0 : 0.2 }}
         >
           <img
+            ref={imageRef}
             className={styles.image}
             src={image.src}
             alt={image.alt}
