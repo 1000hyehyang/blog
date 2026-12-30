@@ -201,7 +201,7 @@ async function readLimitedBytes(
 }
 
 async function loadRemoteMetadata(url: string): Promise<LinkPreviewMetadata> {
-  "use cache";
+  "use cache: remote";
   cacheLife({
     stale: 30,
     revalidate: CACHE_SECONDS,

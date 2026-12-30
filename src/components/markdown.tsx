@@ -157,7 +157,7 @@ async function cachedHighlightedHtml(
   code: string,
   language: NonNullable<ReturnType<typeof getMarkdownCodeLanguage>>,
 ) {
-  "use cache";
+  "use cache: remote";
   return highlightMarkdownCode(code, language);
 }
 

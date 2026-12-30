@@ -6,7 +6,7 @@ import { database } from "./db";
 type Counts = Pick<FilePostSummary, "id" | "commentsCount" | "reactionsCount">;
 
 async function fetchCounts(ids: string[]) {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 30, revalidate: 120, expire: 600 });
   for (const id of ids) cacheTag(`discussion:${id}`);
   const result = await database().query<Counts>(

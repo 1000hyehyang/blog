@@ -27,7 +27,7 @@ function normalizeMetadataText(value: string, maxLength: number): string {
 async function loadYouTubeMetadata(
   videoId: string,
 ): Promise<YouTubeMetadata | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife({
     stale: 30,
     revalidate: CACHE_SECONDS,

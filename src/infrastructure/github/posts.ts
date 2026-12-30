@@ -31,7 +31,7 @@ const publicManifest = cache(async () => {
   return cachedManifest();
 });
 async function cachedManifest(): Promise<IndexManifest> {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   cacheTag("posts");
   const manifest = await readManifest();
@@ -40,12 +40,12 @@ async function cachedManifest(): Promise<IndexManifest> {
   return { version: 1, catalog: [], search: [] };
 }
 async function publicCatalogChunk(sha: string) {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   return (await readCatalogChunk(sha)).filter(({ post }) => post.published);
 }
 async function publicSearchChunk(sha: string) {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   return readSearchChunk(sha);
 }
@@ -58,7 +58,7 @@ async function matchingSlugs(shas: string[], query: string) {
   );
 }
 async function publicBody(slug: string, sha: string) {
-  "use cache";
+  "use cache: remote";
   cacheLife("max");
   const post = parsePostFile(await readBlob(sha), slug);
   return post.published ? post : null;
