@@ -69,27 +69,26 @@ function MarkdownParagraph({
   }
 
   const youtubeVideo = parseYouTubeUrl(externalUrl);
-  return (
-    <>
-      <p>{children}</p>
+  if (youtubeVideo) {
+    return (
       <div className="standalone-link-widget">
-        {youtubeVideo ? (
-          <Suspense
-            fallback={
-              <div
-                className="youtube-player"
-                aria-busy="true"
-                aria-label="미리보기 불러오는 중"
-              />
-            }
-          >
-            <YouTubeEmbed video={youtubeVideo} />
-          </Suspense>
-        ) : (
-          <ExternalLinkPreview href={externalUrl} />
-        )}
+        <Suspense
+          fallback={
+            <div
+              className="youtube-player"
+              aria-busy="true"
+              aria-label="미리보기 불러오는 중"
+            />
+          }
+        >
+          <YouTubeEmbed video={youtubeVideo} />
+        </Suspense>
       </div>
-    </>
+    );
+  }
+
+  return (
+    <ExternalLinkPreview href={externalUrl} fallback={<p>{children}</p>} />
   );
 }
 
@@ -182,10 +181,14 @@ async function HighlightedCode({
 
   return (
     <div className="markdown-code-block group">
-      {language && (
-        <span className="markdown-code-language">{language.label}</span>
+      {language ? (
+        <div className="markdown-code-header">
+          <span className="markdown-code-language">{language.label}</span>
+          <CopyCodeButton code={code} placement="header" />
+        </div>
+      ) : (
+        <CopyCodeButton code={code} />
       )}
-      <CopyCodeButton code={code} />
       {highlightedHtml ? (
         <div dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
       ) : (

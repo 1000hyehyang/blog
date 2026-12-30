@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  detectLinkPreviewImageType,
   getLinkPreviewImagePath,
   isBlockedHostname,
   isNonPublicIpAddress,
@@ -177,5 +178,54 @@ describe("link preview description fallback", () => {
       description:
         "For caching declaration, Spring’s caching abstraction provides annotations.",
     });
+  });
+});
+
+describe("link preview image signature detection", () => {
+  const ascii = (value: string) =>
+    Uint8Array.from(value, (char) => char.charCodeAt(0));
+
+  it("detects allowed raster image formats from magic bytes", () => {
+    expect(
+      detectLinkPreviewImageType(
+        new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      ),
+    ).toBe("image/png");
+    expect(
+      detectLinkPreviewImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])),
+    ).toBe("image/jpeg");
+    expect(detectLinkPreviewImageType(ascii("GIF87a"))).toBe("image/gif");
+    expect(detectLinkPreviewImageType(ascii("GIF89a"))).toBe("image/gif");
+    expect(
+      detectLinkPreviewImageType(
+        new Uint8Array([
+          0x52, 0x49, 0x46, 0x46, 0x4c, 0xdd, 0x02, 0x00, 0x57, 0x45, 0x42,
+          0x50,
+        ]),
+      ),
+    ).toBe("image/webp");
+    expect(
+      detectLinkPreviewImageType(
+        new Uint8Array([
+          0x00, 0x00, 0x00, 0x1c, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x69, 0x66,
+          0x31, 0x00, 0x00, 0x00, 0x00, 0x6d, 0x69, 0x66, 0x31, 0x61, 0x76,
+          0x69, 0x66, 0x6d, 0x69, 0x61, 0x66,
+        ]),
+      ),
+    ).toBe("image/avif");
+  });
+
+  it("rejects non-image, SVG, video, and truncated byte sequences", () => {
+    expect(detectLinkPreviewImageType(new Uint8Array())).toBeNull();
+    expect(detectLinkPreviewImageType(ascii("<svg></svg>"))).toBeNull();
+    expect(detectLinkPreviewImageType(ascii("<!DOCTYPE html>"))).toBeNull();
+    expect(
+      detectLinkPreviewImageType(
+        new Uint8Array([
+          0x00, 0x00, 0x00, 0x14, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f,
+          0x6d, 0x00, 0x00, 0x00, 0x00, 0x69, 0x73, 0x6f, 0x32,
+        ]),
+      ),
+    ).toBeNull();
   });
 });

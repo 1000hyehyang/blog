@@ -162,4 +162,53 @@ describe("self-hosted link preview", () => {
       icon: "https://external.example/favicon.ico",
     });
   });
+
+  it("infers an allowed image type from magic bytes when Content-Type is missing or generic", async () => {
+    const webp = new Uint8Array([
+      0x52, 0x49, 0x46, 0x46, 0x10, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+      0x56, 0x50, 0x38, 0x58,
+    ]);
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
+    ]);
+    remote.lookup.mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
+    remote.fetch
+      .mockResolvedValueOnce(new Response(webp))
+      .mockResolvedValueOnce(
+        new Response(png, {
+          headers: { "content-type": "application/octet-stream" },
+        }),
+      );
+    const { fetchLinkPreviewImage } = await import("./link-preview");
+
+    await expect(
+      fetchLinkPreviewImage("https://external.example/cover.webp"),
+    ).resolves.toMatchObject({
+      contentType: "image/webp",
+    });
+    await expect(
+      fetchLinkPreviewImage("https://external.example/cover.png"),
+    ).resolves.toMatchObject({
+      contentType: "image/png",
+    });
+  });
+
+  it("rejects non-image payloads even when Content-Type is omitted or explicit", async () => {
+    remote.lookup.mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
+    remote.fetch
+      .mockResolvedValueOnce(new Response("<svg></svg>"))
+      .mockResolvedValueOnce(
+        new Response("<svg></svg>", {
+          headers: { "content-type": "image/svg+xml" },
+        }),
+      );
+    const { fetchLinkPreviewImage } = await import("./link-preview");
+
+    await expect(
+      fetchLinkPreviewImage("https://external.example/missing-header.webp"),
+    ).rejects.toThrow("Link preview returned an unsupported image type");
+    await expect(
+      fetchLinkPreviewImage("https://external.example/vector.svg"),
+    ).rejects.toThrow("Link preview returned an unsupported image type");
+  });
 });

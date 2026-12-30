@@ -6,6 +6,105 @@ const BLOCKED_HOST_SUFFIXES = [
   ".localhost",
 ] as const;
 
+export const ALLOWED_LINK_PREVIEW_IMAGE_TYPES = [
+  "image/avif",
+  "image/webp",
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+] as const;
+
+export type AllowedLinkPreviewImageType =
+  (typeof ALLOWED_LINK_PREVIEW_IMAGE_TYPES)[number];
+
+const ALLOWED_IMAGE_TYPE_SET = new Set<string>(
+  ALLOWED_LINK_PREVIEW_IMAGE_TYPES,
+);
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
+const MAX_AVIF_FTYP_INSPECT_BYTES = 64;
+
+export function isAllowedLinkPreviewImageType(
+  value: string,
+): value is AllowedLinkPreviewImageType {
+  return ALLOWED_IMAGE_TYPE_SET.has(value);
+}
+
+function matchesAscii(
+  bytes: Uint8Array,
+  offset: number,
+  text: string,
+): boolean {
+  if (offset < 0 || offset + text.length > bytes.length) return false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    if (bytes[offset + index] !== text.charCodeAt(index)) return false;
+  }
+
+  return true;
+}
+
+function isAvifSignature(bytes: Uint8Array): boolean {
+  if (bytes.length < 12 || !matchesAscii(bytes, 4, "ftyp")) return false;
+
+  const boxSize =
+    ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+  if (boxSize < 12 || boxSize > bytes.length) return false;
+
+  if (matchesAscii(bytes, 8, "avif") || matchesAscii(bytes, 8, "avis")) {
+    return true;
+  }
+
+  const inspectLimit = Math.min(boxSize, MAX_AVIF_FTYP_INSPECT_BYTES);
+  for (let offset = 16; offset + 4 <= inspectLimit; offset += 4) {
+    if (
+      matchesAscii(bytes, offset, "avif") ||
+      matchesAscii(bytes, offset, "avis")
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function detectLinkPreviewImageType(
+  bytes: Uint8Array,
+): AllowedLinkPreviewImageType | null {
+  if (
+    bytes.length >= PNG_SIGNATURE.length &&
+    PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)
+  ) {
+    return "image/png";
+  }
+
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  ) {
+    return "image/jpeg";
+  }
+
+  if (matchesAscii(bytes, 0, "GIF87a") || matchesAscii(bytes, 0, "GIF89a")) {
+    return "image/gif";
+  }
+
+  if (
+    bytes.length >= 12 &&
+    matchesAscii(bytes, 0, "RIFF") &&
+    matchesAscii(bytes, 8, "WEBP")
+  ) {
+    return "image/webp";
+  }
+
+  if (isAvifSignature(bytes)) {
+    return "image/avif";
+  }
+
+  return null;
+}
+
 export type LinkPreviewMetadata = {
   title?: string;
   description?: string;

@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { MarkdownContent } from "./markdown";
@@ -24,18 +24,20 @@ vi.mock("@/features/post/youtube-embed", async () => {
 vi.mock("@/features/post/external-link-preview", async () => {
   const { LinkPreviewCard } = await import("@/features/post/link-preview-card");
   return {
-    ExternalLinkPreview: () => {
+    ExternalLinkPreview: ({ fallback = null }: { fallback?: ReactNode }) => {
       if (!preview.ready) throw preview.pending;
-      if (preview.missing) return null;
+      if (preview.missing) return fallback;
       return (
-        <LinkPreviewCard
-          preview={{
-            url: "https://example.com/post",
-            hostname: "example.com",
-            title: "Link title",
-            image: preview.image,
-          }}
-        />
+        <div className="standalone-link-widget">
+          <LinkPreviewCard
+            preview={{
+              url: "https://example.com/post",
+              hostname: "example.com",
+              title: "Link title",
+              image: preview.image,
+            }}
+          />
+        </div>
       );
     },
   };
@@ -63,6 +65,7 @@ it("shows the article while YouTube metadata loads and keeps the same player geo
   });
   expect(container.querySelector("[aria-busy]")).toBeNull();
   expect(container.querySelectorAll(".youtube-player")).toHaveLength(1);
+  expect(container.querySelectorAll("p a")).toHaveLength(0);
   expect(screen.getByText("Article after")).toBeVisible();
   expect(screen.getByTitle("Video title")).toHaveAttribute("loading", "lazy");
 });
@@ -96,6 +99,12 @@ it.each(["with image", "without image", "unavailable"])(
     expect(container.querySelector("[aria-busy]")).toBeNull();
     expect(container.querySelectorAll(".link-preview-card")).toHaveLength(
       preview.missing ? 0 : 1,
+    );
+    expect(container.querySelectorAll(".standalone-link-widget")).toHaveLength(
+      preview.missing ? 0 : 1,
+    );
+    expect(container.querySelectorAll("p a")).toHaveLength(
+      preview.missing ? 1 : 0,
     );
     expect(
       container.querySelectorAll(".link-preview-card__image"),

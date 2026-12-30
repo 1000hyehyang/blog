@@ -295,6 +295,9 @@
   height: 100%;
   margin: 0;
 }
+.editor :global(.tiptap .standalone-link-widget) {
+  margin-top: 0.5rem;
+}
 .editor :global(.tiptap) figure[data-blog-image] {
   max-width: 100%;
   margin: 1.5rem auto;

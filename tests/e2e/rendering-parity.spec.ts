@@ -26,7 +26,9 @@ async function appearance(root: Locator, editing: boolean) {
     );
     element.style.width = `${Math.min(window.innerWidth - 48, 600)}px`;
     const selectors = {
-      paragraph: ":scope > p:not(.content-image-block)",
+      paragraph: editing
+        ? ":scope > p:not(.content-image-block):not(:has(+ .standalone-link-widget))"
+        : ":scope > p:not(.content-image-block)",
       headings: editing ? "h1,h2,h3,h4,h5,h6" : ".markdown-heading",
       quote: "blockquote",
       quoteParagraphs: "blockquote > p",

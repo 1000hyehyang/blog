@@ -20,6 +20,7 @@ import { PostHero, PostHeroSkeleton } from "@/features/post/post-hero";
 import { PostTags } from "@/features/post/post-tags";
 import { HeaderSearch } from "@/features/search/header-search";
 import { SearchResults } from "@/features/search/search-results";
+import { CopyCodeButton } from "@/components/copy-code-button";
 import { SiteFooter } from "@/components/layout/site-footer";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
@@ -294,6 +295,16 @@ describe("포스트 UI", () => {
     expect(
       screen.queryByText(siteConfig.socialLinks.email),
     ).not.toBeInTheDocument();
+  });
+
+  it("CopyCodeButton은 배치 모드에 따라 헤더 인라인 또는 플로팅 위치를 사용한다", () => {
+    const { rerender } = render(<CopyCodeButton code="echo hi" />);
+    const floating = screen.getByRole("button", { name: "코드 복사" });
+    expect(floating).toHaveClass("absolute", "right-2", "top-2");
+
+    rerender(<CopyCodeButton code="echo hi" placement="header" />);
+    const header = screen.getByRole("button", { name: "코드 복사" });
+    expect(header).not.toHaveClass("absolute");
   });
 });
 

@@ -8,9 +8,13 @@ import { Agent, fetch as undiciFetch } from "undici";
 import { siteConfig } from "@/config/site";
 import { getPostSummary } from "@/infrastructure/github/posts";
 import {
+  ALLOWED_LINK_PREVIEW_IMAGE_TYPES,
+  detectLinkPreviewImageType,
+  isAllowedLinkPreviewImageType,
   isNonPublicIpAddress,
   parseExternalHttpUrl,
   parseLinkPreviewHtml,
+  type AllowedLinkPreviewImageType,
   type LinkPreviewMetadata,
 } from "@/lib/link-preview";
 import { readLimitedResponseText } from "@/lib/limited-response";
@@ -21,12 +25,11 @@ const FETCH_TIMEOUT_MS = 5_000;
 const MAX_HTML_BYTES = 512 * 1_024;
 const MAX_IMAGE_BYTES = 5 * 1_024 * 1_024;
 const MAX_REDIRECTS = 3;
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/avif",
-  "image/gif",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
+const IMAGE_ACCEPT_HEADER = ALLOWED_LINK_PREVIEW_IMAGE_TYPES.join(",");
+const GENERIC_IMAGE_FALLBACK_TYPES = new Set([
+  "",
+  "application/octet-stream",
+  "binary/octet-stream",
 ]);
 
 type LinkPreview = LinkPreviewMetadata & {
@@ -252,30 +255,43 @@ export async function getLinkPreview(
 
 export async function fetchLinkPreviewImage(
   value: string,
-): Promise<{ body: ArrayBuffer; contentType: string }> {
+): Promise<{ body: ArrayBuffer; contentType: AllowedLinkPreviewImageType }> {
   const url = parseExternalHttpUrl(value);
   if (!url) throw new Error("Unsupported link preview image URL");
 
   const { response, close } = await fetchPublicResponse(
     url,
-    "image/avif,image/webp,image/png,image/jpeg,image/gif",
+    IMAGE_ACCEPT_HEADER,
   );
 
   try {
-    const contentType =
+    const headerContentType =
       response.headers
         .get("content-type")
         ?.split(";", 1)[0]
         .trim()
         .toLowerCase() ?? "";
 
-    if (!ALLOWED_IMAGE_TYPES.has(contentType)) {
+    const hasAllowedHeader = isAllowedLinkPreviewImageType(headerContentType);
+    if (
+      !hasAllowedHeader &&
+      !GENERIC_IMAGE_FALLBACK_TYPES.has(headerContentType)
+    ) {
       await response.body?.cancel();
       throw new Error("Link preview returned an unsupported image type");
     }
 
+    const body = await readLimitedBytes(response, MAX_IMAGE_BYTES);
+    const contentType = hasAllowedHeader
+      ? headerContentType
+      : detectLinkPreviewImageType(new Uint8Array(body));
+
+    if (!contentType) {
+      throw new Error("Link preview returned an unsupported image type");
+    }
+
     return {
-      body: await readLimitedBytes(response, MAX_IMAGE_BYTES),
+      body,
       contentType,
     };
   } finally {

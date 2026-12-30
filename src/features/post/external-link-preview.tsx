@@ -1,9 +1,23 @@
+import type { ReactNode } from "react";
+
 import { getLinkPreview } from "@/infrastructure/link-preview/link-preview";
 import { LinkPreviewCard } from "./link-preview-card";
 
-export async function ExternalLinkPreview({ href }: { href: string }) {
-  const preview = await getLinkPreview(href);
-  if (!preview) return null;
+type ExternalLinkPreviewProps = {
+  href: string;
+  fallback?: ReactNode;
+};
 
-  return <LinkPreviewCard preview={preview} />;
+export async function ExternalLinkPreview({
+  href,
+  fallback = null,
+}: ExternalLinkPreviewProps) {
+  const preview = await getLinkPreview(href);
+  if (!preview) return fallback;
+
+  return (
+    <div className="standalone-link-widget">
+      <LinkPreviewCard preview={preview} />
+    </div>
+  );
 }
