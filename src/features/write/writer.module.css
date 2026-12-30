@@ -1,5 +1,4 @@
 .writer {
-  --table-selection: #3289ed;
   min-height: 100dvh;
   background: var(--background);
   color: var(--foreground);
@@ -253,19 +252,6 @@
 }
 .editor :global(.tiptap):focus {
   outline: none;
-}
-.editor :global([data-footnote-definition]) {
-  border-left: 2px solid var(--border);
-  padding-left: 1rem;
-  font-size: 0.9em;
-}
-.editor :global([data-footnote-definition])::before {
-  content: "각주 " attr(data-footnote-definition);
-  color: var(--muted-foreground);
-  font-size: 0.8em;
-}
-.editor :global([data-footnote-definition]) > * + * {
-  margin-top: 0.8em;
 }
 .editor
   :global(.tiptap)
@@ -653,6 +639,16 @@
 }
 .tableOverlay {
   position: relative;
+}
+.editor :global(.tiptap .tableWrapper) {
+  width: calc(100% - 2.25rem);
+  margin-bottom: 2.5rem;
+}
+@media (max-width: 639px) {
+  .editor :global(.tiptap .tableWrapper) {
+    width: calc(100% - 4.75rem);
+    margin-left: 3rem;
+  }
 }
 .tableGutter {
   position: absolute;

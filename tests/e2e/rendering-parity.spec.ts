@@ -79,7 +79,9 @@ async function appearance(root: Locator, editing: boolean) {
               border: style.borderLeft,
               background: style.backgroundColor,
               height: Math.round(node.getBoundingClientRect().height),
-              width: Math.round(node.getBoundingClientRect().width),
+              ...(key !== "cells" && {
+                width: Math.round(node.getBoundingClientRect().width),
+              }),
             };
           },
         ),

@@ -37,7 +37,13 @@ import {
   type ImageGroup,
   type ImageGroupLayout,
 } from "@/lib/image-group";
-import type { ImageAlignment, ImageMetadata } from "@/lib/image-metadata";
+import {
+  IMAGE_CAPTION_MAX_LENGTH,
+  IMAGE_MAX_WIDTH,
+  IMAGE_MIN_WIDTH,
+  type ImageAlignment,
+  type ImageMetadata,
+} from "@/lib/image-metadata";
 import styles from "./writer.module.css";
 import { useImageMove } from "./image-move";
 
@@ -241,9 +247,9 @@ function SingleImageNodeView({
       (align === "center" ? 2 : 1);
     const widthAt = (clientX: number) =>
       Math.min(
-        100,
+        IMAGE_MAX_WIDTH,
         Math.max(
-          25,
+          IMAGE_MIN_WIDTH,
           Math.round(
             startWidth + ((clientX - startX) * factor * 100) / parentWidth,
           ),
@@ -407,7 +413,7 @@ function SingleImageNodeView({
           {showControls && editor.isEditable ? (
             <input
               aria-label="캡션"
-              maxLength={300}
+              maxLength={IMAGE_CAPTION_MAX_LENGTH}
               defaultValue={caption}
               placeholder="이미지를 설명해 보세요"
               onClick={(event) => event.stopPropagation()}
@@ -586,7 +592,7 @@ function ImageGroupNodeView({
           {showControls && editor.isEditable ? (
             <input
               aria-label="묶음 캡션"
-              maxLength={300}
+              maxLength={IMAGE_CAPTION_MAX_LENGTH}
               defaultValue={caption}
               placeholder="사진을 설명해 보세요"
               onClick={(event) => event.stopPropagation()}

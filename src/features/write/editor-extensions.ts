@@ -14,7 +14,6 @@ import { ImageNodeView } from "./image-editor";
 import { StandaloneLinkExtension } from "./standalone-link-widget";
 import { CodeHighlighting } from "./code-highlighting";
 import { SingleTextFormat } from "./single-text-format";
-import { FootnoteDefinition, FootnoteReference } from "./footnote-extensions";
 import {
   asImageGroup,
   readImageGroup,
@@ -22,6 +21,9 @@ import {
   type ImageGroup,
 } from "@/lib/image-group";
 import {
+  IMAGE_CAPTION_MAX_LENGTH,
+  IMAGE_MAX_WIDTH,
+  IMAGE_MIN_WIDTH,
   hasImageSettings,
   readImageMetadata,
   readImageDimensions,
@@ -127,23 +129,24 @@ const EditableImage = Image.extend({
         },
       },
       width: {
-        default: 100,
+        default: IMAGE_MAX_WIDTH,
         parseHTML: (element: HTMLElement) => {
           const value = Number(element.getAttribute("data-width"));
           return element.tagName === "FIGURE" &&
             Number.isInteger(value) &&
-            value >= 25 &&
-            value <= 100
+            value >= IMAGE_MIN_WIDTH &&
+            value <= IMAGE_MAX_WIDTH
             ? value
-            : 100;
+            : IMAGE_MAX_WIDTH;
         },
       },
       caption: {
         default: "",
         parseHTML: (element: HTMLElement) =>
           element.tagName === "FIGURE"
-            ? element.querySelector("figcaption")?.textContent?.slice(0, 300) ||
-              ""
+            ? element
+                .querySelector("figcaption")
+                ?.textContent?.slice(0, IMAGE_CAPTION_MAX_LENGTH) || ""
             : "",
       },
       batchId: {
@@ -290,8 +293,6 @@ export function editorExtensions() {
     }),
     TableKit.configure({ table: false }),
     SafeTable,
-    FootnoteReference,
-    FootnoteDefinition,
     Markdown,
     SingleTextFormat,
     StandaloneLinkExtension,

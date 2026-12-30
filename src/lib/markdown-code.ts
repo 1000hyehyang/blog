@@ -6,7 +6,7 @@ import {
 } from "shiki";
 
 const LANGUAGE_CLASS_PATTERN = /(?:^|\s)language-([^\s]+)(?:\s|$)/i;
-const MAX_LANGUAGE_LABEL_LENGTH = 32;
+export const MAX_LANGUAGE_LABEL_LENGTH = 32;
 const PLAIN_TEXT_LANGUAGES = new Set(["text", "txt", "plain", "plaintext"]);
 const themes = { light: "github-light", dark: "github-dark" } as const;
 export const MAX_EDITOR_HIGHLIGHT_CODE_LENGTH = 20_000;

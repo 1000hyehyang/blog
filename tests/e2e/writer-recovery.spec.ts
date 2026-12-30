@@ -260,12 +260,12 @@ test("opens, edits, saves and reopens a large local draft without changing the e
   });
 });
 
-test("recovers pinned state and preserves image links and editable footnotes in a reopened draft", async ({
+test("recovers pinned state and preserves image links in a reopened draft", async ({
   page,
 }) => {
   await page.goto("/manage");
   const body =
-    "[![photo](https://example.com/photo.png)](https://example.com/target)\n\nText[^note]\n\n[^note]: Important footnote";
+    "[![photo](https://example.com/photo.png)](https://example.com/target)\n\nImportant paragraph";
   await page.evaluate(writeDraftRecord, {
     key: "blog:writer:draft:recovery",
     raw: JSON.stringify({
@@ -298,11 +298,8 @@ test("recovers pinned state and preserves image links and editable footnotes in 
   });
   await page.goto("/write?draft=recovery");
   const editor = page.getByRole("textbox", { name: "본문 편집기" });
-  await expect(
-    editor.locator('[data-footnote-reference="note"]'),
-  ).toBeVisible();
-  const definition = editor.locator('[data-footnote-definition="note"] p');
-  await definition.click();
+  const paragraph = editor.locator("p", { hasText: "Important paragraph" });
+  await paragraph.click();
   await page.keyboard.press("End");
   await page.keyboard.type(" edited");
   await page.getByRole("button", { name: "임시 저장", exact: true }).click();
@@ -318,20 +315,17 @@ test("recovers pinned state and preserves image links and editable footnotes in 
           }))!,
         ).post.body,
     )
-    .toContain("Important footnote edited");
+    .toContain("Important paragraph edited");
   const saved = JSON.parse(
     (await page.evaluate(readDraftRecord, {
       key: "blog:writer:draft:recovery",
     }))!,
   );
   expect(saved.post.body).toContain("https://example.com/target");
-  expect(saved.post.body).toContain("[^note]:");
   expect(saved.order).not.toContain("removed-pin");
   await expect(dialog).not.toBeVisible();
   await page.reload();
-  await expect(
-    editor.locator('[data-footnote-definition="note"]'),
-  ).toContainText("Important footnote edited");
+  await expect(editor).toContainText("Important paragraph edited");
   await page.getByRole("button", { name: "임시 저장", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "내 고정 변경 반영" }),

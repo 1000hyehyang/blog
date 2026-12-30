@@ -262,7 +262,7 @@
   width: 100%;
   overflow: hidden;
   border-radius: var(--radius-sm);
-  background: #111111;
+  background: var(--media-surface);
   aspect-ratio: 16 / 9;
 }
 
@@ -404,8 +404,7 @@
 }
 
 .prose .tableWrapper {
-  width: calc(100% - 2.25rem);
-  margin-bottom: 2.5rem;
+  width: 100%;
   overflow-x: auto;
 }
 
@@ -449,11 +448,6 @@
   .prose .link-preview-card__title,
   .prose .link-preview-card__description {
     -webkit-line-clamp: 1;
-  }
-
-  .prose .tableWrapper {
-    width: calc(100% - 4.75rem);
-    margin-left: 3rem;
   }
 
   .prose td,

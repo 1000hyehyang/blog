@@ -13,10 +13,19 @@ import {
   Undo2,
   Redo2,
   ImagePlus,
+  type LucideIcon,
 } from "lucide-react";
 
+import { MAX_LANGUAGE_LABEL_LENGTH } from "@/lib/markdown-code";
 import { IconButton } from "./icon-button";
 import styles from "./writer.module.css";
+
+type ToolbarAction = {
+  label: string;
+  Icon: LucideIcon;
+  pressed?: boolean;
+  command: () => void;
+};
 
 export function EditorToolbar({
   editor,
@@ -48,6 +57,77 @@ export function EditorToolbar({
     },
   });
   const formattingDisabled = !editor || unsupported;
+  const actions: ToolbarAction[] = [
+    {
+      label: "굵게",
+      Icon: Bold,
+      pressed: active?.bold,
+      command: () => editor?.chain().focus().toggleBold().run(),
+    },
+    {
+      label: "기울임",
+      Icon: Italic,
+      pressed: active?.italic,
+      command: () => editor?.chain().focus().toggleItalic().run(),
+    },
+    {
+      label: "밑줄",
+      Icon: Underline,
+      pressed: active?.underline,
+      command: () => editor?.chain().focus().toggleUnderline().run(),
+    },
+    {
+      label: "취소선",
+      Icon: Strikethrough,
+      pressed: active?.strike,
+      command: () => editor?.chain().focus().toggleStrike().run(),
+    },
+    {
+      label: "인용",
+      Icon: Quote,
+      pressed: active?.blockquote,
+      command: () => editor?.chain().focus().toggleBlockquote().run(),
+    },
+    {
+      label: "목록",
+      Icon: List,
+      pressed: active?.bulletList,
+      command: () => editor?.chain().focus().toggleBulletList().run(),
+    },
+    {
+      label: "번호 목록",
+      Icon: ListOrdered,
+      pressed: active?.orderedList,
+      command: () => editor?.chain().focus().toggleOrderedList().run(),
+    },
+    {
+      label: "체크리스트",
+      Icon: ListTodo,
+      pressed: active?.taskList,
+      command: () => editor?.chain().focus().toggleTaskList().run(),
+    },
+    {
+      label: "표",
+      Icon: Table2,
+      command: () =>
+        editor
+          ?.chain()
+          .focus()
+          .insertTable({ rows: 3, cols: 3, withHeaderRow: false })
+          .run(),
+    },
+    {
+      label: "실행 취소",
+      Icon: Undo2,
+      command: () => editor?.chain().focus().undo().run(),
+    },
+    {
+      label: "다시 실행",
+      Icon: Redo2,
+      command: () => editor?.chain().focus().redo().run(),
+    },
+  ];
+
   return (
     <fieldset className={styles.toolbar} disabled={busy} aria-label="본문 서식">
       <IconButton
@@ -59,81 +139,7 @@ export function EditorToolbar({
       </IconButton>
       <span className={styles.fontLabel}>기본 서체</span>
       <span className={styles.separator} />
-      {(
-        [
-          [
-            "굵게",
-            Bold,
-            active?.bold,
-            () => editor?.chain().focus().toggleBold().run(),
-          ],
-          [
-            "기울임",
-            Italic,
-            active?.italic,
-            () => editor?.chain().focus().toggleItalic().run(),
-          ],
-          [
-            "밑줄",
-            Underline,
-            active?.underline,
-            () => editor?.chain().focus().toggleUnderline().run(),
-          ],
-          [
-            "취소선",
-            Strikethrough,
-            active?.strike,
-            () => editor?.chain().focus().toggleStrike().run(),
-          ],
-          [
-            "인용",
-            Quote,
-            active?.blockquote,
-            () => editor?.chain().focus().toggleBlockquote().run(),
-          ],
-          [
-            "목록",
-            List,
-            active?.bulletList,
-            () => editor?.chain().focus().toggleBulletList().run(),
-          ],
-          [
-            "번호 목록",
-            ListOrdered,
-            active?.orderedList,
-            () => editor?.chain().focus().toggleOrderedList().run(),
-          ],
-          [
-            "체크리스트",
-            ListTodo,
-            active?.taskList,
-            () => editor?.chain().focus().toggleTaskList().run(),
-          ],
-          [
-            "표",
-            Table2,
-            false,
-            () =>
-              editor
-                ?.chain()
-                .focus()
-                .insertTable({ rows: 3, cols: 3, withHeaderRow: false })
-                .run(),
-          ],
-          [
-            "실행 취소",
-            Undo2,
-            false,
-            () => editor?.chain().focus().undo().run(),
-          ],
-          [
-            "다시 실행",
-            Redo2,
-            false,
-            () => editor?.chain().focus().redo().run(),
-          ],
-        ] as const
-      ).map(([label, Icon, pressed, command]) => (
+      {actions.map(({ label, Icon, pressed, command }) => (
         <IconButton
           key={label}
           label={label}
@@ -150,7 +156,7 @@ export function EditorToolbar({
           aria-label="코드 언어"
           placeholder="언어 (ts, js, python…)"
           value={active.codeLanguage ?? ""}
-          maxLength={32}
+          maxLength={MAX_LANGUAGE_LABEL_LENGTH}
           disabled={formattingDisabled}
           onChange={(event) =>
             editor?.commands.updateAttributes("codeBlock", {

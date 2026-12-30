@@ -1,5 +1,9 @@
 const prefix = "blog-image:v1:";
 
+export const IMAGE_MIN_WIDTH = 25;
+export const IMAGE_MAX_WIDTH = 100;
+export const IMAGE_CAPTION_MAX_LENGTH = 300;
+
 export type ImageAlignment = "left" | "center" | "right";
 export type ImageDimensions = { width: number; height: number };
 
@@ -41,10 +45,10 @@ export function readImageMetadata(
     if (
       !["left", "center", "right"].includes(value.align) ||
       !Number.isInteger(value.width) ||
-      value.width < 25 ||
-      value.width > 100 ||
+      value.width < IMAGE_MIN_WIDTH ||
+      value.width > IMAGE_MAX_WIDTH ||
       typeof value.caption !== "string" ||
-      value.caption.length > 300 ||
+      value.caption.length > IMAGE_CAPTION_MAX_LENGTH ||
       (value.title !== null && typeof value.title !== "string") ||
       (value.batchId != null &&
         (typeof value.batchId !== "string" ||

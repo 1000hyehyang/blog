@@ -26,7 +26,7 @@
   left: 0.75rem;
 }
 .photo .cover[data-active] {
-  background: #00bd4f;
+  background: var(--photo-cover-active);
   opacity: 1;
 }
 .photo .remove {

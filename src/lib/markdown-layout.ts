@@ -1,5 +1,22 @@
 import type { Element, Root } from "hast";
 
+const BLOCK_TAGS = new Set([
+  "p",
+  "ul",
+  "ol",
+  "blockquote",
+  "pre",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "table",
+  "div",
+]);
+
 export function rehypeContentLayout() {
   return (tree: Root) => {
     function visit(node: Root | Element) {
@@ -22,24 +39,7 @@ export function rehypeContentLayout() {
         !(node.children[0].type === "text" && node.children[0].value === "\n")
       ) {
         const block = node.children.findIndex(
-          (child) =>
-            child.type === "element" &&
-            [
-              "p",
-              "ul",
-              "ol",
-              "blockquote",
-              "pre",
-              "h1",
-              "h2",
-              "h3",
-              "h4",
-              "h5",
-              "h6",
-              "hr",
-              "table",
-              "div",
-            ].includes(child.tagName),
+          (child) => child.type === "element" && BLOCK_TAGS.has(child.tagName),
         );
         const count = block === -1 ? node.children.length : block;
         if (count) {
