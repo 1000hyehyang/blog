@@ -97,6 +97,47 @@ describe("single text format", () => {
     editor.destroy();
   });
 
+  it.each([
+    [
+      "여기서 **오미쿠지(おみくじ)**라는 콘텐츠",
+      "strong",
+      "오미쿠지(おみくじ)",
+    ],
+    ['여기서 **"쌍따옴표"**를 테스트', "strong", '"쌍따옴표"'],
+    ['그**"쌍따옴표"**를 테스트', "strong", '"쌍따옴표"'],
+    ['**"첫번째"**와 그**"두번째"**', "strong", '"첫번째"'],
+    ["여기서 *기울임(체)*은 테스트", "em", "기울임(체)"],
+    ['여기서 ~~"취소"~~를 테스트', "del", '"취소"'],
+  ])(
+    "round-trips CJK punctuation emphasis cleanly between editor and viewer: %s",
+    (source, tag, innerText) => {
+      const editor = createEditor(source);
+      const serialized = editor.getMarkdown();
+      expect(serialized).toBe(source);
+      expect(hasUnsupportedHtml(serialized)).toBe(false);
+
+      const view = rendered(serialized);
+      expect(view.querySelector(tag)?.textContent).toBe(innerText);
+
+      const expected = editor.getJSON();
+      editor.commands.setContent(serialized, { contentType: "markdown" });
+      expect(editor.getJSON()).toEqual(expected);
+      editor.destroy();
+    },
+  );
+
+  it("does not misparse code, math, or lone tildes in the editor", () => {
+    for (const source of [
+      "코드 `**오미쿠지(おみくじ)**라는` 유지",
+      "수식 a*(b+c)*d 및 2 * 3 * 4 유지",
+      "귀여워~~!! (/≧▽≦)/",
+    ]) {
+      const editor = createEditor(source);
+      expect(editor.getHTML()).not.toMatch(/<(strong|em|s|del)>/);
+      editor.destroy();
+    }
+  });
+
   it("keeps existing formatted text and limits new rich text pasted next to it", () => {
     const editor = createEditor("**<u>기존</u>** ");
     const existing = editor.state.doc.nodeAt(1);

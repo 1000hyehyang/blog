@@ -1,9 +1,8 @@
 "use client";
 
-import gsap from "gsap";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
-import { setupCardGridReveal } from "@/lib/gsap/reveal";
+import { setupCardGridReveal } from "@/lib/reveal";
 
 type RevealGridProps = {
   children: ReactNode;
@@ -22,8 +21,7 @@ export function RevealGrid({
     const grid = gridRef.current;
     if (!grid) return;
 
-    const context = gsap.context(() => setupCardGridReveal(grid), grid);
-    return () => context.revert();
+    return setupCardGridReveal(grid);
   }, [animationKey]);
 
   return (

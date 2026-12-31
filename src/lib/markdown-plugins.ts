@@ -3,10 +3,16 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
+import { remarkCjkEmphasis } from "./markdown-cjk-emphasis";
 import { remarkUnderline } from "./markdown-underline";
 import { remarkHeadingIds } from "./markdown-headings";
 
-export const markdownPlugins = [remarkGfm, remarkUnderline, remarkHeadingIds];
+export const markdownPlugins = [
+  remarkGfm,
+  remarkUnderline,
+  remarkCjkEmphasis,
+  remarkHeadingIds,
+];
 
 const markdown = unified().use(remarkParse).use(markdownPlugins);
 

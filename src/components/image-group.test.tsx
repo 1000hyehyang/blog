@@ -143,4 +143,21 @@ describe("ImageGroupDisplay", () => {
     );
     expect(onImageClick).toHaveBeenLastCalledWith(0);
   });
+
+  it("skips ResizeObserver setup for non-slide image groups", () => {
+    const observe = vi.fn();
+    const originalResizeObserver = window.ResizeObserver;
+    window.ResizeObserver = class {
+      observe = observe;
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+
+    try {
+      render(<ImageGroupDisplay images={threeImages} layout="collage" />);
+      expect(observe).not.toHaveBeenCalled();
+    } finally {
+      window.ResizeObserver = originalResizeObserver;
+    }
+  });
 });

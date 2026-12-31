@@ -89,7 +89,7 @@ export default async function PostPage({ params }: PostPageProps) {
         }}
       />
 
-      <PostDetailReveal>
+      <PostDetailReveal animationKey={post.id}>
         <div className="mx-auto grid max-w-[var(--container-width)] lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-20">
           <div className="min-w-0">
             <PostHero post={post} />

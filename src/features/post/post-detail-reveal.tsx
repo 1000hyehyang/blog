@@ -1,27 +1,26 @@
 "use client";
 
-import gsap from "gsap";
-import { useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 
-import { setupDetailPageReveal } from "@/lib/gsap/reveal";
+import { setupDetailPageReveal } from "@/lib/reveal";
 
 type PostDetailRevealProps = {
-  children: React.ReactNode;
+  children: ReactNode;
+  animationKey: string;
 };
 
-export function PostDetailReveal({ children }: PostDetailRevealProps) {
+export function PostDetailReveal({
+  children,
+  animationKey,
+}: PostDetailRevealProps) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
 
-    const ctx = gsap.context(() => {
-      setupDetailPageReveal(root);
-    }, root);
-
-    return () => ctx.revert();
-  }, []);
+    return setupDetailPageReveal(root);
+  }, [animationKey]);
 
   return <div ref={rootRef}>{children}</div>;
 }

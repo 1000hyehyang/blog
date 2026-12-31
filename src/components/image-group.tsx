@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -23,6 +24,9 @@ import {
 import { usePrefersReducedMotion } from "@/lib/react/use-prefers-reduced-motion";
 import { ImagePhotoActions, photoActionClassName } from "./image-photo-actions";
 import styles from "./image-group.module.css";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function readItemOffsets(viewport: HTMLElement): number[] {
   const items = viewport.querySelectorAll<HTMLElement>("[data-slide-item]");
@@ -97,7 +101,8 @@ export function ImageGroupDisplay({
     [],
   );
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    if (layout !== "slide") return;
     const group = groupRef.current;
     if (!group) return;
     const updateSize = () => {
@@ -119,6 +124,7 @@ export function ImageGroupDisplay({
 
   // Recover intrinsic ratios for images already cached before React hydration.
   useEffect(() => {
+    if (layout === "individual") return;
     const group = groupRef.current;
     if (!group) return;
     const elements = group.querySelectorAll<HTMLImageElement>("img");
@@ -133,7 +139,7 @@ export function ImageGroupDisplay({
         recordLoadedRatio(src, element.naturalWidth, element.naturalHeight);
       }
     });
-  }, [images, recordLoadedRatio]);
+  }, [images, layout, recordLoadedRatio]);
 
   const slideHeight = useMemo(() => {
     if (layout !== "slide") return undefined;

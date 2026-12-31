@@ -2,12 +2,16 @@ import StarterKit from "@tiptap/starter-kit";
 import Paragraph from "@tiptap/extension-paragraph";
 import Image from "@tiptap/extension-image";
 import Link, { isAllowedUri } from "@tiptap/extension-link";
-import type { JSONContent } from "@tiptap/core";
+import { Extension, type JSONContent } from "@tiptap/core";
 import type { DOMOutputSpec } from "@tiptap/pm/model";
 import { TaskList, TaskItem } from "@tiptap/extension-list";
 import { Table, TableKit } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
 import type { Root, RootContent } from "mdast";
+import {
+  findNextCjkEmphasisStart,
+  matchCjkEmphasisAtStart,
+} from "@/lib/markdown-cjk-emphasis";
 import { parseMarkdown } from "@/lib/markdown-plugins";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ImageNodeView } from "./image-editor";
@@ -33,6 +37,32 @@ import {
 
 const SafeTable = Table.extend({
   markdownTokenizer: { ...Table.config.markdownTokenizer!, start: () => -1 },
+});
+
+const CjkEmphasis = Extension.create({
+  name: "cjkEmphasis",
+  markdownTokenizer: {
+    name: "cjkEmphasis",
+    level: "inline",
+    start: (src) => findNextCjkEmphasisStart(src),
+    tokenize(src, tokens, helpers) {
+      const lastToken = tokens[tokens.length - 1];
+      // Do not treat the second character of an escaped marker (e.g. \**) as an opener.
+      if (lastToken?.type === "escape" && lastToken.text === src[0]) {
+        return undefined;
+      }
+      const prevRaw = typeof lastToken?.raw === "string" ? lastToken.raw : "";
+      const prevChar = prevRaw ? Array.from(prevRaw).at(-1) : undefined;
+      const match = matchCjkEmphasisAtStart(src, prevChar);
+      if (!match) return undefined;
+      return {
+        type: match.type,
+        raw: match.raw,
+        text: match.text,
+        tokens: helpers.inlineTokens(match.text),
+      };
+    },
+  },
 });
 
 const PreservedParagraph = Paragraph.extend({
@@ -293,6 +323,7 @@ export function editorExtensions() {
     }),
     TableKit.configure({ table: false }),
     SafeTable,
+    CjkEmphasis,
     Markdown,
     SingleTextFormat,
     StandaloneLinkExtension,

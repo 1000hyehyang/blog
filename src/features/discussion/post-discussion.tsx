@@ -84,45 +84,63 @@ export function PostDiscussion({ postId }: { postId: string }) {
   const endpoint = `/api/posts/${encodeURIComponent(postId)}/discussion`;
   const [retry, setRetry] = useState(0);
 
+  const hasComments = Boolean(data?.comments.length);
+
   useEffect(() => {
     const controller = new AbortController();
+    const element = section.current;
+
+    const loadDiscussion = () => {
+      fetch(endpoint, { signal: controller.signal, cache: "no-store" })
+        .then(async (response) => {
+          const result = await response.json().catch(() => null);
+          if (!response.ok) {
+            setErrorStatus(response.status);
+            throw new Error(
+              result?.message ||
+                "잠시 연결이 불안정해요. 조금 뒤 다시 시도해 주세요.",
+            );
+          }
+          setErrorStatus(null);
+          setData(result);
+          setNow(Date.now());
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted)
+            setError(
+              error instanceof Error
+                ? error.message
+                : "잠시 연결이 불안정해요. 조금 뒤 다시 시도해 주세요.",
+            );
+        });
+    };
+
+    if (retry > 0 || !element || typeof IntersectionObserver === "undefined") {
+      loadDiscussion();
+      return () => controller.abort();
+    }
+
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
         observer.disconnect();
-        fetch(endpoint, { signal: controller.signal, cache: "no-store" })
-          .then(async (response) => {
-            const result = await response.json().catch(() => null);
-            if (!response.ok) {
-              setErrorStatus(response.status);
-              throw new Error(
-                result?.message ||
-                  "잠시 연결이 불안정해요. 조금 뒤 다시 시도해 주세요.",
-              );
-            }
-            setErrorStatus(null);
-            setData(result);
-            setNow(Date.now());
-          })
-          .catch((error) => {
-            if (!controller.signal.aborted)
-              setError(
-                error instanceof Error
-                  ? error.message
-                  : "잠시 연결이 불안정해요. 조금 뒤 다시 시도해 주세요.",
-              );
-          });
+        loadDiscussion();
       },
       { rootMargin: "500px" },
     );
-    observer.observe(section.current!);
-    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    observer.observe(element);
+
     return () => {
       observer.disconnect();
       controller.abort();
-      window.clearInterval(timer);
     };
   }, [endpoint, retry]);
+
+  useEffect(() => {
+    if (!hasComments) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, [hasComments]);
 
   async function update(
     action?: DiscussionAction,
